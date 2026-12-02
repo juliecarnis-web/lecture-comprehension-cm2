@@ -1,0 +1,13 @@
+{
+  "name": "comprehension-cm2",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Application web d'entraînement en lecture-compréhension pour le CM2 (stratégies de lecture, méthodes en 4 étapes, exercices sur des textes, mode TNI).",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "test:navigateur": "python3 tests/e2e.py",
+    "apercu": "node tools/bundle.mjs",
+    "start": "npx --yes serve public"
+  },
+  "license": "UNLICENSED"
+}

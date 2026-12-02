@@ -1,0 +1,242 @@
+// Tests : node tests/run.mjs  (ou npm test)
+// 1. Corpus : chaque récit, mot et reprise est cohérent avec son texte (relu ici, sans passer par les générateurs).
+// 2. Chaque exercice possible : une seule bonne réponse, acceptée ; une mauvaise réponse refusée ; justification présente dans le texte.
+// 3. QCM de la leçon : 4 options distinctes, une seule bonne réponse, explication non vide.
+// 4. Contenus des notions, images des slides, séances (S'entraîner, TNI multi-niveaux), nombre d'exercices par notion.
+import { readFileSync, existsSync } from 'node:fs';
+import { RECITS, MOTS, REPRISES } from '../public/js/content/textes.js';
+import { GENS, check, makeExercise, makeModel, counts, poolOf } from '../public/js/gen/index.js';
+import { EXTRAITS, EPISODES, QUESTIONS as CQ, OEUVRES } from '../public/js/content/corpus.js';
+import { countWords, BANDS } from '../public/js/lib.js';
+import { QCM, buildConcept, buildConceptSet } from '../public/js/content/qcm.js';
+import { NOTIONS, READY } from '../public/js/content/notions.js';
+import { buildGroups, buildSession } from '../public/js/session.js';
+import { createRng, findWords, tokenize } from '../public/js/lib.js';
+import { ETAPES, SURE } from '../public/js/gen/n01.js';
+import { extraitOf } from '../public/js/gen/corpus.js';
+import { ARCHI, MACON } from '../public/js/content/textes.js';
+import { wordAt } from '../public/js/gen/n02.js';
+
+let failures = 0, total = 0;
+const fail = (where, msg) => { failures++; if (failures < 40) console.error(`✗ ${where} — ${msg}`); };
+const ok = (cond, where, msg) => { total++; if (!cond) fail(where, msg); };
+const strip = (s) => String(s).replace(/<[^>]+>/g, '').trim();
+
+// ───── 1. Corpus ─────
+const ORDER = ['si', 'ep', 'per', 'res', 'sf'];
+for (const r of RECITS) {
+  const w = `récit ${r.id}`;
+  ok(Object.keys(r.passages).sort().join('') === 'ABCDE', w, 'il faut 5 passages A à E');
+  ok(Object.values(r.passages).every((p) => p.length > 40), w, 'passage vide ou trop court');
+  ok([...r.ordre].sort().join('') === 'ABCDE', w, `ordre « ${r.ordre} » invalide`);
+  ok(Object.keys(r.etapes).sort().join('') === 'ABCDE' && Object.values(r.etapes).every((e) => ETAPES[e]), w, 'étapes invalides');
+  ok(r.etapes[r.ordre[0]] === 'si', w, 'le premier passage doit être la situation initiale');
+  ok(r.doute.every((L) => r.etapes[L]), w, 'passage « doute » inconnu');
+  // les étapes sûres respectent l'ordre du schéma narratif
+  const sure = [...r.ordre].filter((L) => !r.doute.includes(L)).map((L) => ORDER.indexOf(r.etapes[L]));
+  ok(sure.every((v, i) => !i || v >= sure[i - 1]), w, `étapes sûres dans le désordre (${sure})`);
+  ok(r.titre && r.src, w, 'titre ou source manquant');
+  if (!r.doute.length) ok(new Set(Object.values(r.etapes)).size === 5, w, 'les 5 étapes doivent être présentes une fois chacune');
+  ok(!r.doute.length, w, 'toutes les étapes doivent être nettes (décision du 02/12)');
+}
+for (const m of MOTS) {
+  const w = `mot ${m.id} (${m.mot})`;
+  ok(m.phrases.some((p) => findWords(p, m.mot)), w, 'le mot n\'est pas dans le texte');
+  ok(m.indices.length && m.indices.every((i) => Number.isInteger(i) && m.phrases[i]) && new Set(m.indices).size === m.indices.length, w, 'indices invalides');
+  ok(m.pieges.length === 3 && new Set([m.sens, ...m.pieges]).size === 4, w, 'il faut 3 pièges distincts du sens');
+  ok(m.emploi.length === 4 && new Set(m.emploi).size === 4, w, 'il faut 4 phrases d\'emploi distinctes');
+  ok(m.emploi.every((e) => e.toLowerCase().includes(m.mot.toLowerCase())), w, 'chaque phrase d\'emploi doit contenir le mot');
+  ok(!m.verif.includes(m.mot) && m.verif.length > 10, w, 'la phrase de vérification doit remplacer le mot');
+  ok(m.phrases.every((p) => /[.!?»…]$/.test(p)), w, 'phrase sans ponctuation finale');
+}
+for (const r of REPRISES) {
+  const w = `reprises ${r.id}`;
+  const heads = new Map();
+  for (const p of r.persos) {
+    ok(p.m.some((x) => x.k === 'nom'), w, `${p.nom} : aucune mention « nom »`);
+    for (const x of p.m) {
+      const z = findWords(r.phrases[x.s] || '', x.t, x.o || 0);
+      ok(!!z, w, `« ${x.t} » introuvable phrase ${x.s + 1}`);
+      if (!z) continue;
+      const toks = tokenize(r.phrases[x.s]).filter((t) => t.word && t.a >= z[0] && t.b <= z[1]);
+      const h = toks.find((t) => t.w === x.h);
+      ok(!!h, w, `noyau « ${x.h} » absent de « ${x.t} »`);
+      if (h) { const key = `${x.s}:${h.a}`; ok(!heads.has(key), w, `« ${x.h} » (phrase ${x.s + 1}) attribué à deux personnages`); heads.set(key, p.nom); }
+      ok(['nom', 'gn', 'pro'].includes(x.k), w, `type « ${x.k} » inconnu`);
+    }
+    for (const o of p.opt) ok(!!findWords(r.phrases[o.s] || '', o.t, o.o || 0), w, `mot facultatif « ${o.t} » introuvable phrase ${o.s + 1}`);
+  }
+  const noms = r.persos.map((p) => p.nom);
+  ok(new Set([...noms, ...r.autres]).size === noms.length + r.autres.length, w, 'un piège extérieur porte le nom d\'un personnage');
+}
+// Notion 4 : événements et liens
+for (const t of ARCHI) {
+  const w = `architecte ${t.id}`;
+  ok(t.ev.length === 5 && new Set(t.ev).size === 5, w, '5 événements distincts attendus');
+  for (const l of t.liens) {
+    ok(['cause', 'csq'].includes(l.type) && l.bad.length === 3 && new Set([l.ok, ...l.bad]).size === 4, w, `lien « ${l.q} » : 4 propositions distinctes`);
+    ok(l.s.length && l.s.every((i) => t.phrases[i]), w, `lien « ${l.q} » : phrase-preuve inexistante`);
+    if (l.conn) ok(l.s.some((i) => t.phrases[i].toLowerCase().includes(l.conn.toLowerCase())), w, `mot de liaison « ${l.conn} » absent des phrases-preuves`);
+  }
+}
+// Notion 5 : vraie situation, évolution, résumé, preuve
+for (const t of MACON) {
+  const w = `maçon ${t.id}`;
+  for (const k of ['vrai', 'evol', 'resume']) ok(t[k].bad.length === 3 && new Set([t[k].ok, ...t[k].bad]).size === 4, w, `${k} : 4 propositions distinctes`);
+  ok(t.preuve.length && t.preuve.every((i) => t.phrases[i]), w, 'phrase-preuve inexistante');
+  ok(t.preuve[0] >= t.phrases.length / 2, w, 'la phrase qui révèle la vraie situation devrait être dans la seconde moitié du texte');
+  ok(t.paras.flat().length === t.phrases.length, w, 'paragraphes et phrases incohérents');
+}
+ok(MACON.find((t) => t.ex === '45').phrases.at(-1).startsWith('Madame Bidouille'), 'maçon c45', 'correction « Madame Bidouille » absente');
+// Correction de la classe : exercice 22
+ok(REPRISES.find((r) => r.ex === '22').phrases[3].includes('l’aîné félicita son cadet'), 'reprises c22', 'correction « l’aîné » absente');
+// Notion 3 niveau 3 : tout le groupe est exigé
+for (const ex of GENS['03'].all().filter((e) => e.kind === 'pick')) {
+  const words = (t) => ex.pick.correct.map((k) => ex.pick.toks[k].w).join(' ');
+  ok(ex.pick.correct.length >= ex.pick.groups, ex.key, 'il faut au moins un mot par groupe');
+  if (ex.key.includes('c20|le grand-père')) ok(/Le vieil homme/.test(words()), ex.key, `« Le vieil homme » doit être exigé en entier (${words()})`);
+}
+
+// ───── 1 bis. Extraits des tapuscrits ─────
+const norm = (t) => String(t).toLowerCase().replace(/['’]/g, '’').replace(/\s+/g, ' ').replace(/…/g, '...').trim();
+const usedBy = {};
+for (const x of EXTRAITS) {
+  const w = `extrait ${x.id}`;
+  ok(OEUVRES[x.oeuvre], w, 'œuvre inconnue');
+  const sents = x.paras.filter(Boolean).flat();
+  ok(x.paras[0] && x.paras.at(-1) && sents.length, w, 'extrait vide ou commençant par « […] »');
+  ok(countWords(sents) === x.words, w, `nombre de mots faux (${countWords(sents)} ≠ ${x.words})`);
+  const ep = `${x.oeuvre}${x.ep}`;
+  usedBy[ep] = (usedBy[ep] || 0) + x.words;
+}
+for (const [ep, e] of Object.entries(EPISODES)) {
+  ok((usedBy[ep] || 0) === e.used, `épisode ${ep}`, `mots utilisés incohérents (${usedBy[ep]} / ${e.used})`);
+  const max = e.total > 1000 ? Math.floor(e.total / 2) : Math.floor(e.total / 3);
+  ok(e.max === max, `épisode ${ep}`, `plafond incohérent (${e.max} ≠ ${max})`);
+  ok((usedBy[ep] || 0) <= max, `épisode ${ep}`, `les extraits dépassent ${e.total > 1000 ? 'la moitié' : 'le tiers'} de l’épisode (${usedBy[ep]} mots sur ${e.total})`);
+}
+for (const q of CQ) {
+  const w = `question ${q.id}`, x = q.x.split('+').every((k) => EXTRAITS.some((e) => e.id === k)) ? extraitOf(q.x) : null;
+  ok(!q.x.includes('+') || new Set(q.x.split('+').map((k) => k.replace(/[a-z]$/, ''))).size === 1, w, 'extraits réunis de deux épisodes différents');
+  ok(!!x, w, 'extrait introuvable');
+  if (!x) continue;
+  ok(q.bad.length === 3 && new Set([q.ok, ...q.bad].map(norm)).size === 4, w, '4 propositions distinctes attendues');
+  ok(Object.keys(GENS).includes(q.notion) && [1, 2].includes(q.level), w, 'notion ou niveau invalide');
+  const text = norm(x.paras.filter(Boolean).flat().join(' '));
+  // chaque citation de l'énoncé (« … » de 3 mots ou plus) doit se trouver dans l'extrait
+  for (const m of q.q.matchAll(/«\s*([^»]+?)\s*»/g)) {
+    for (const part of m[1].split(/\[…\]|\[\.\.\.\]/)) {
+      const c = norm(part).replace(/^[–-]\s*/, '').replace(/[.…]+$/, '');
+      // (le QCM remplace parfois un pronom par le nom du personnage : on tolère un 1er mot différent)
+      if (c.split(' ').length >= 3) ok(text.includes(c) || text.includes(c.split(' ').slice(1).join(' ')), w, `citation absente de l’extrait : « ${c} »`);
+    }
+  }
+  const nph = x.paras.filter(Boolean).flat().length;
+  for (const m of q.q.matchAll(/phrase (\d+)/g)) ok(Number(m[1]) <= nph, w, `phrase ${m[1]} inexistante (${nph} phrases)`);
+  for (const m of (q.info || '').matchAll(/Phrase (\d+)/g)) ok(Number(m[1]) <= nph, w, `indice : phrase ${m[1]} inexistante`);
+}
+ok(CQ.length >= 90, 'corpus', `au moins 90 questions sur les extraits (${CQ.length})`);
+
+// ───── 2. Tous les exercices possibles ─────
+const perNotion = {};
+for (const [id, G] of Object.entries(GENS)) {
+  const all = G.all();
+  perNotion[id] = counts(id);
+  const keys = new Set();
+  for (const ex of all) {
+    const w = `${ex.key}`;
+    ok(!keys.has(ex.key), w, 'clé en double'); keys.add(ex.key);
+    ok(ex.notion === id && [1, 2, 3].includes(ex.level), w, 'notion ou niveau invalide');
+    ok(ex.instr && ex.solution?.length === 4 && ex.solution.every((s) => strip(s).length > 5), w, 'consigne ou méthode en 4 étapes manquante');
+    ok(ex.answerHtml && strip(ex.answerHtml).length, w, 'réponse vide');
+    ok(ex.src && ex.qPlain, w, 'source ou énoncé texte manquant');
+    ok(ex.texte || ex.kind === 'pick' || (id === '02' && ex.level === 3), w, 'texte support manquant');
+    if (ex.kind === 'choice') {
+      ok(ex.choices.length >= 4 && new Set(ex.choices.map(strip)).size === ex.choices.length, w, `choix en double ou trop peu de choix (${ex.choices.length})`);
+      ok(ex.correct.length === 1 && ex.choices[ex.correct[0]] !== undefined, w, 'il faut une seule bonne réponse');
+      ok(check(ex, ex.correct[0]).ok, w, 'bonne réponse refusée');
+      ok(ex.choices.every((_, i) => i === ex.correct[0] || !check(ex, i).ok), w, 'une mauvaise réponse est acceptée');
+      if (id !== '01') ok(ex.choices.length === 4, w, 'il faut 4 propositions');
+    } else if (ex.kind === 'pick') {
+      const P = ex.pick;
+      ok(P.correct.length && P.correct.every((k) => P.toks[k]), w, 'mots à trouver invalides');
+      ok(check(ex, P.correct).ok, w, 'bonne réponse refusée');
+      const wrong = P.toks.findIndex((t, k) => t.word && !P.correct.includes(k) && !(P.optional || []).includes(k) && !(P.accept || []).includes(k));
+      if (wrong >= 0) ok(!check(ex, P.mode === 'preuve' ? [wrong] : [...P.correct, wrong]).ok, w, 'un mauvais clic est accepté');
+      if (P.mode === 'reprise') ok(P.correct.every((k) => !(P.optional || []).includes(k)), w, 'mot à la fois exigé et facultatif');
+    } else if (ex.kind === 'order') {
+      ok(check(ex, ex.order).ok && !check(ex, [...ex.order].reverse()).ok, w, 'ordre mal vérifié');
+      ok(!check(ex, ex.order.slice(0, 3)).valid, w, 'un ordre incomplet doit être refusé');
+    } else fail(w, `type inconnu ${ex.kind}`);
+  }
+  // justification dans le texte
+  if (id === '01') for (const ex of all.filter((e) => e.key.startsWith('01|etape'))) {
+    const r = RECITS.find((x) => x.id === ex.tkey), L = ex.key.split('|')[3];
+    ok(!r.doute.includes(L), ex.key, 'passage douteux utilisé pour « quelle étape »');
+    ok(SURE(r).includes(L), ex.key, 'étape non sûre');
+  }
+  if (id === '02') for (const m of MOTS) { const at = wordAt(m); ok(at && m.indices.length, `mot ${m.id}`, 'aucune phrase-preuve'); }
+  if (id === '03') for (const ex of all.filter((e) => e.kind === 'choice' && !e.corpus)) {
+    const [, , rid, s, t] = ex.key.split('|');
+    ok(ex.q.includes(`phrase ${Number(s) + 1}`), ex.key, 'la question doit citer la phrase');
+    ok(REPRISES.find((r) => r.id === rid).phrases[s].includes(t), ex.key, 'mot cité absent de la phrase');
+  }
+  // exemples guidés + tirages au hasard
+  const m = makeModel(id);
+  ok(m.solution.length === 4 && check(m, m.correct[0]).ok, `exemple guidé ${id}`, 'exemple invalide');
+  const rng = createRng(7);
+  for (let i = 0; i < 600; i++) {
+    const lv = 1 + (i % 3), ex = makeExercise(id, lv, rng);
+    ok(ex.level === lv && ex.notion === id, `tirage ${id}`, `niveau ${lv} attendu, ${ex.level} obtenu`);
+    if (ex.kind === 'choice') ok(check(ex, ex.correct[0]).ok, `tirage ${ex.key}`, 'bonne réponse refusée');
+  }
+}
+
+// ───── 3. QCM de la leçon ─────
+for (const [id, list] of Object.entries(QCM)) {
+  list.forEach(([q, good, bad, why], i) => {
+    const w = `QCM ${id}#${i + 1}`;
+    ok(q && good && why && strip(why).length > 5, w, 'question, réponse ou explication vide');
+    ok(bad.length === 3 && new Set([good, ...bad]).size === 4, w, '4 options distinctes attendues');
+    const ex = buildConcept(id, i, createRng(i));
+    ok(ex.choices.length === 4 && ex.correct.length === 1 && ex.choices[ex.correct[0]] === good, w, 'une seule bonne réponse');
+  });
+  ok(list.length >= 10, `QCM ${id}`, 'au moins 10 questions');
+}
+ok(buildConceptSet({ ids: Object.keys(QCM), count: 20, rng: createRng(3) }).length === 20, 'QCM', 'série de 20');
+
+// ───── 4. Notions, slides, séances ─────
+for (const n of READY) {
+  ok(n.retiens.points.length >= 3 && n.retiens.idea && n.retiens.traps.length, `notion ${n.id}`, 'leçon incomplète');
+  ok(n.procedure.length === 4, `notion ${n.id}`, 'méthode en 4 étapes attendue');
+  for (const st of n.procedure) for (const v of st.viz || []) {
+    const src = v.html.match(/src="([^"]+)"/)?.[1];
+    if (src) ok(existsSync(new URL(`../public/${src}`, import.meta.url)), `notion ${n.id}`, `image absente ${src}`);
+  }
+  ok(GENS[n.id] && QCM[n.id], `notion ${n.id}`, 'générateur ou QCM manquant');
+}
+ok(NOTIONS.length === 8, 'progression', '8 notions attendues');
+ok(READY.length === Object.keys(GENS).length, 'progression', 'chaque notion prête a son générateur');
+for (let i = 0; i < 40; i++) {
+  const g = buildGroups({ ids: Object.keys(GENS), count: 6, levels: [1, 2, 3], rng: createRng(i) });
+  for (const grp of g) {
+    ok(grp.cards.length === 3 && grp.cards.map((c) => c.level).join('') === '123', 'séance TNI', 'niveaux 1, 2, 3 côte à côte attendus');
+    ok(new Set(grp.cards.map((c) => c.tkey)).size === 1, 'séance TNI', `même texte attendu pour les 3 niveaux (${grp.cards.map((c) => c.tkey)})`);
+  }
+  ok(buildSession({ ids: Object.keys(GENS), count: 15, level: 'mix', rng: createRng(i) }).length === 15, 'séance', '15 exercices');
+}
+const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+ok(html.includes('Lecture-compréhension CM2') && html.includes('#c4520a'), 'index.html', 'titre ou couleur');
+
+// ───── Longueur des textes ─────
+for (const id of Object.keys(GENS)) {
+  ok(poolOf(id).every((e) => e.anyLen || (Number.isFinite(e.words) && e.words > 0 && e.band)), `longueur ${id}`, 'chaque exercice doit connaître la longueur de son texte');
+  for (const b of BANDS) for (let i = 0; i < 30; i++) { const e = makeExercise(id, 1 + (i % 3), createRng(i), { len: b.id }); ok(e && e.notion === id, `longueur ${id}/${b.id}`, 'aucun exercice'); }
+}
+console.log('\nExercices différents par notion et par longueur (niveau 1 / 2 / 3) :');
+for (const id of Object.keys(GENS)) console.log(`  ${id}  ` + ['toutes', ...BANDS.map((b) => b.id)].map((l) => `${l} ${counts(id, l).join('/')}`).join(' · '));
+console.log(`  Extraits des tapuscrits : ${EXTRAITS.length} extraits, ${CQ.length} questions.`);
+console.log('\nExercices différents par notion (niveau 1 / 2 / 3) :');
+for (const [id, c] of Object.entries(perNotion)) console.log(`  ${id}  ${c.join(' / ')}  (total ${c.reduce((a, b) => a + b, 0)}) · QCM : ${QCM[id].length}`);
+console.log(`\n${failures ? '✗' : '✓'} ${total} contrôles, ${failures} échec(s).`);
+process.exit(failures ? 1 : 0);
