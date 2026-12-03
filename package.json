@@ -7,7 +7,9 @@
     "test": "node tests/run.mjs",
     "test:navigateur": "python3 tests/e2e.py",
     "apercu": "node tools/bundle.mjs",
-    "start": "npx --yes serve public"
+    "start": "npx --yes serve public",
+    "chiffrer": "node tools/chiffrer.mjs",
+    "verifier": "node tools/verifier.mjs"
   },
   "license": "UNLICENSED"
 }

@@ -10,6 +10,7 @@ import { LEN_FIELD, LENS, $, $$, pickerHtml, pickerTools, wirePicker, orderedIds
 import { pickHtml } from './exercise.js';
 import { mountClassSetup } from './classroom.js';
 import { buildConceptSet, buildConcept, conceptTotal } from './content/qcm.js';
+import { mountProf } from './prof.js';
 
 const app = document.getElementById('app');
 // Hauteur réelle de l'en-tête : l'écran d'exercice occupe exactement le reste de la fenêtre.
@@ -322,6 +323,7 @@ function route() {
   else if (path === 'reviser') reviseSelect();
   else if (path === 'entrainer') trainSelect();
   else if (path === 'classe') mountClassSetup({ setView, mount, params: params() });
+  else if (path === 'prof') mountProf({ setView, mount });
   else home();
 }
 window.addEventListener('hashchange', route);

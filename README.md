@@ -61,6 +61,43 @@ Quand un niveau n’existe pas dans la longueur choisie, l’appli propose le ni
 
 Pour tester en local : `npm start` (ou `python3 -m http.server -d public 8080`), puis ouvrez http://localhost:8080. `npm run apercu` fabrique `dist/apercu.html`, toute l'application dans un seul fichier (images comprises).
 
+## Espace enseignant (🔒, mot de passe)
+
+Lien discret « 🔒 Espace enseignant » en bas de chaque page (adresse : `#prof`). Après le mot de passe :
+- **Le manuel d’exercices complet** (« Dans mon cahier — Compréhension CM2 », PDF) : l’ouvrir dans un nouvel onglet, ou le télécharger.
+- **Les exercices du manuel, un par un, avec leur correction** : choisissez des exercices de n’importe quels chapitres en tapant « 00, 13, 25 », une plage « 20-25 » ou un chapitre « ch1 », ou en cliquant dans la liste. Un numéro inconnu est signalé. L’ordre suit votre sélection ou les numéros.
+- **Projeter au TNI** : le texte du manuel en grand, la consigne du chapitre, puis les questions une par une (Espace) ou toutes d’un coup (A). **C** affiche ou masque la correction. ← → pour changer d’exercice, F plein écran, Échap pour revenir. Au détective (chapitre 2), les mots surlignés sont tous de la même couleur ; avec la correction, chaque personnage prend sa couleur.
+- **Préparer le PDF** : aperçu A4 avec le logo et une ligne « Prénom / Date », exercices à la suite (aucun n’est coupé entre deux pages) ou un par page, lignes pour répondre en option. Case **« Ajouter la correction au verso »** : chaque exercice est au recto et sa correction sur la page suivante ; imprimez en recto verso, la correction reste invisible pendant la passation. Cliquez sur « Imprimer / Enregistrer en PDF », puis choisissez « Enregistrer au format PDF ».
+- Les lignes pour répondre sont des traits pleins sur fond blanc opaque (aucune transparence) : elles s’impriment de la même façon dans Safari, Chrome, Edge et Firefox, et restent blanches quand le PDF est ouvert dans une autre application.
+
+**Exercices disponibles** : les 80 exercices du manuel, chapitres 0 à 7 (00 à 79). Chapitre 5 : le texte et les 4 illustrations. Chapitre 6 : les bandes dessinées, projetées en grand avec leurs questions.
+
+Au TNI, la taille du texte s’ajuste pour que tout tienne sans défilement, correction comprise (vérifié pour chaque exercice en 1920 × 1080). Le texte ne descend jamais sous 16 px : sur un petit écran, la colonne des questions s’élargit, puis défile.
+
+Numérotation : le manuel compte les chapitres de 0 à 7, l’appli compte les notions de 1 à 8 (chapitre 0 = notion 1… chapitre 7 = notion 8).
+
+### Protection : comment ça marche
+
+Le dépôt GitHub est public : tout ce qui est dans `public/` peut être lu par n’importe qui. Le contenu de l’espace enseignant est donc **chiffré** (AES-256-GCM, clé tirée de votre mot de passe par PBKDF2) :
+- `prive/` contient les originaux : `manuel.pdf`, `exercices.mjs` (textes, questions et corrections), `img/` (images de titre, illustrations du chapitre 5 et bandes dessinées du chapitre 6, recadrées depuis le manuel). **Ce dossier n’est jamais envoyé sur GitHub** (il est dans `.gitignore`).
+- `npm run chiffrer` fabrique `public/prof/` (`cle.json`, `exos.bin`, `manuel.bin`) : ces fichiers sont publiés, mais illisibles sans le mot de passe.
+- Le mot de passe n’est écrit nulle part : ni dans le code, ni sur GitHub, ni sur Vercel. Il est oublié quand vous fermez l’onglet, sauf si vous cochez « Rester connectée sur cet ordinateur » (à éviter sur un ordinateur partagé ; « 🔒 Verrouiller » l’oublie à nouveau).
+
+**Première mise en place** (une seule fois, dans le terminal de VS Code, dans le dossier du projet) :
+1. Vérifiez que Node est installé : `node -v` doit afficher v18 ou plus. Sinon, installez la version « LTS » depuis nodejs.org.
+2. `npm run chiffrer` : tapez votre mot de passe (au moins 10 caractères ; une petite phrase est idéale). Il s’affiche en clair avec son nombre de caractères, pour que vous voyiez exactement ce qui est enregistré ; répondez `o` s’il est exact. Le script vérifie ensuite lui-même que ce mot de passe ouvre bien l’espace. Notez-le, puis tapez `clear`.
+3. `git status` : `public/prof/` doit apparaître, `prive/` jamais. Puis `git add .`, `git commit -m "Espace enseignant"`, `git push`.
+
+**Vérifier un mot de passe** : `npm run verifier`.
+
+**Changer de mot de passe, ou après une mise à jour des exercices** : relancez `npm run chiffrer`, puis `git add .`, `git commit`, `git push`. Si vous oubliez le mot de passe, rien n’est perdu : les originaux sont dans `prive/`, il suffit de rechiffrer.
+
+**Attention** : si vous supprimez le dossier `prive/` de votre ordinateur, vous perdez les originaux. Gardez une copie du zip.
+
+**Bandes dessinées (chapitre 6)** : ce sont des œuvres protégées (Minions, Piou, Schtroumpfs, Katz, Boule et Bill, Cédric…). Elles ne sont publiées que chiffrées, dans votre espace enseignant, pour être projetées en classe. Elles ne sont pas dans l’aperçu de claude.ai (le script de l’aperçu les retire : `APERCU=1 npm run chiffrer`), ni dans l’appli des élèves.
+
+L’aperçu publié sur claude.ai utilise un mot de passe de test (`apercu-test-2026`), et le manuel complet n’y est pas inclus (fichier trop lourd). Le zip ne contient pas `public/prof/` : c’est votre commande `npm run chiffrer` qui le crée, avec votre mot de passe.
+
 ## Utilisation en classe (TNI)
 
 | Touche | Action |
@@ -82,7 +119,11 @@ Pour tester en local : `npm start` (ou `python3 -m http.server -d public 8080`),
 ```
 public/
   index.html, css/theme.css (couleur + icône), css/style.css (charte commune + styles de lecture), assets/logo.png, favicon.png, assets/slides/*.jpg
-  js/app.js            routeur (#accueil, #apprendre, #reviser, #entrainer, #classe) + écrans
+  js/app.js            routeur (#accueil, #apprendre, #reviser, #entrainer, #classe, #prof) + écrans
+  js/prof.js           espace enseignant (sélection, projection, impression) ; js/coffre.js : déchiffrement
+  prof/                contenu chiffré de l’espace enseignant (créé par npm run chiffrer)
+prive/                 originaux de l’espace enseignant (manuel.pdf, exercices.mjs, img/) — JAMAIS publié
+tools/chiffrer.mjs, tools/verifier.mjs   chiffrer / vérifier le mot de passe
   js/classroom.js      mode En classe (texte commun + cartes de niveaux)
   js/exercise.js       un exercice : choix, clic dans le texte (mots ou phrases), remise en ordre
   js/content/textes.js le corpus du cahier : récits (notion 1), mots inconnus (2), reprises (3), avec leurs annotations
@@ -132,6 +173,8 @@ Dernier passage (étape 3) : **19 491 contrôles, 0 échec**. En plus pour les n
 Titres en cursive scolaire (*Playwrite FR Moderne*) et texte en *Andika*, chargés depuis Google Fonts, comme les applications jumelles. Pour un site sans service tiers : placer les `.woff2` dans `public/fonts/`, supprimer les `<link>` Google Fonts de `index.html` et ajouter les `@font-face` en tête de `style.css` (mêmes noms de familles).
 
 ## À valider par l'enseignante
+
+- **Espace enseignant** : toutes les corrections des 80 exercices du manuel (00 à 79), dans `prive/exercices.mjs` (non publié) : ordre et étapes (ch. 0), sens et indices (ch. 1), personnages (ch. 2), frises et liens de cause (ch. 3), résumés et évolutions (ch. 4), choix d’illustration et justification (ch. 5), lecture des BD (ch. 6), textes révisés (ch. 7).
 
 Tout ce qui suit a été rédigé ou décidé par Claude.
 
@@ -212,6 +255,32 @@ Tout ce qui suit a été rédigé ou décidé par Claude.
 6. **Notion 8, niveau 1** : j’y ai mis « quelle action du DRAS ? » et « quel groupe est répété ? » (repérer), le niveau 2 étant le remplacement et le niveau 3 la version révisée complète. *Autre option* : tout « repérer » au niveau 2.
 7. **Textes longs** : peu d’exercices longs en notions 6 et 8 (textes du cahier de 60 à 130 mots). Au TNI, les extraits longs s’affichent maintenant en continu (répliques à la suite) pour tenir sans défilement.
 8. **Extraits retouchés pour tenir dans la moitié** : *La montagne* 1 (le passage de l’huissier commence à « Pas question… », la carpe à « Pourrais-tu en poser une aussi… »), *Les pierres* 2 (la tristesse de Ruper : un seul paragraphe).
+
+## Cas litigieux — espace enseignant, étape 1 (chapitres 0 à 2)
+
+1. **Schéma narratif, 5 passages pour 5 étapes** : dans plusieurs histoires du manuel, un passage ne correspond pas à une seule étape (00 Jack, 03 Hamelin, 06 Quidditch, 07 Fogg, 08 le phare, 09 Robinson). *Mon choix* : la correction donne l’étape la plus juste pour chaque passage (par exemple « péripéties » pour deux passages, « dénouement et situation finale » pour le dernier), avec une phrase d’explication et, quand c’est défendable, les deux réponses acceptées. *Autre option* : imposer une étape différente par passage (correction plus simple, mais discutable sur ces histoires).
+2. **Textes du manuel recopiés tels quels**, sans les réécritures faites pour l’appli (passages de 00, 01, 03, 06, 07, 08, 09) : les élèves ont le manuel sous les yeux. *Autre option* : projeter les versions réécrites.
+3. **Exercice 21** : dans le manuel, « J’arrive » n’est pas surligné ; je ne l’ai pas ajouté. Les couleurs du manuel ne sont pas reprises au TNI (tous les mots sont surlignés de la même couleur) : en 21, « Tu » (Zoé) a la couleur de « son camarade » (Hugo), et en 29 « la jeune actrice » (Emma) celle de « son partenaire » (Lucas). *Mon choix* : couleurs par personnage seulement dans la correction. *Autre option* : reprendre les couleurs du manuel.
+4. **Exercice 22** : « le benjamin félicita son cadet » ne fonctionne pas (le benjamin est le Petit Poucet lui-même). La correction le signale et propose « l’aîné ». *Autre option* : corriger le texte projeté.
+5. **Exercices 23 et 29** : « chevreuil » et « La foule » sont surlignés mais ne reprennent aucun personnage ; la correction l’explique.
+6. **Exercices 12 et 19** : dans le manuel, des indices sont à la fois surlignés et en gras (alors que la consigne dit « le mot en gras ») ; seul le mot cherché est en gras dans l’espace. **Exercice 26** : les mots à observer sont en gras, pas surlignés ; ils sont surlignés dans l’espace.
+7. **Toutes les corrections** (ordre, étapes, résumés, sens des mots, indices, personnages) sont rédigées par moi : à valider.
+8. **Images de titre** (bandeaux des histoires 00 à 09) recadrées depuis le manuel, dans `prive/img/` (non publiées).
+
+*Décision du 03/12 : BD du chapitre 6 projetables en classe, uniquement dans l’espace chiffré.*
+
+## Cas litigieux — espace enseignant, étape 2 (chapitres 3 à 7)
+
+1. **Chapitre 3 (frises)** : les cinq événements et les liens de cause à conséquence sont les miens (les mêmes que dans l’appli, notion 4). Le manuel ne demande pas de mots précis : toute formulation fidèle au texte est juste.
+2. **Exercice 45** : la dentiste s’appelle « Madame Bidouille », puis « Madame Roulette » dans le manuel. Le texte projeté reste celui du manuel ; une remarque le signale. *Autre option* : corriger le texte projeté (« Madame Bidouille » partout, comme dans l’appli).
+3. **Exercice 49** : le « robot » qui explore une cellule au microscope peut gêner ; remarque ajoutée, texte inchangé.
+4. **Chapitre 5, exercices 50, 57 et 59** : aucune illustration ne respecte tous les détails du texte. La correction liste l’erreur de chaque illustration et propose d’accepter la moins fausse si l’élève justifie. *Autre option* : vous me donnez la réponse attendue.
+5. **Chapitre 5, bonnes illustrations retenues** : 51 → 4, 52 → 3, 53 → 2, 54 → 4, 55 → 1, 56 → 4, 58 → 1.
+6. **Chapitre 6, exercice 65 (Katz)** : la BD ne montre pas ce qui s’est passé dans les chaussures. *Mon choix* : Katz a été malade (il a mal au cœur après avoir léché les cheveux de son maître). *Autre option acceptée dans la remarque* : il a senti les chaussures, qui sentaient mauvais.
+7. **Chapitre 6, exercice 67** : la chute du grand-père n’est pas dessinée ; la correction dit « sans doute » et s’appuie sur les indices (pelle à neige, plâtre, idées noires).
+8. **Chapitre 6, exercice 60** : la question propose « le laboratoire de Gru ou une île » ; réponse : le laboratoire (les Minions sont sur des tapis roulants, casque sur les yeux).
+9. **Chapitre 7** : 74 n’a aucune répétition et 76 une seule (« repas ») : j’ai proposé des déplacements et des ajouts. Pour tous les textes, d’autres révisions sont possibles si le sens reste intact (remarque affichée avec la correction).
+10. **Typographie** : espace insécable avant « ? ! : ; » dans les textes et les questions projetés (un « ? » ne se retrouve jamais seul en début de ligne).
 
 ## Décisions prises (02/12)
 

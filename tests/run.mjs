@@ -16,6 +16,7 @@ import { ETAPES, SURE } from '../public/js/gen/n01.js';
 import { extraitOf } from '../public/js/gen/corpus.js';
 import { ARCHI, MACON } from '../public/js/content/textes.js';
 import { wordAt } from '../public/js/gen/n02.js';
+import { parseSelection } from '../public/js/prof.js';
 
 let failures = 0, total = 0;
 const fail = (where, msg) => { failures++; if (failures < 40) console.error(`✗ ${where} — ${msg}`); };
@@ -225,6 +226,58 @@ for (let i = 0; i < 40; i++) {
   }
   ok(buildSession({ ids: Object.keys(GENS), count: 15, level: 'mix', rng: createRng(i) }).length === 15, 'séance', '15 exercices');
 }
+
+// ───── Espace enseignant : données privées (prive/, absentes du dépôt public) et fichiers chiffrés (public/prof/)
+ok(/^prive\/$/m.test(readFileSync(new URL('../.gitignore', import.meta.url), 'utf8')), '.gitignore', 'le dossier prive/ doit être ignoré par git');
+if (existsSync(new URL('../prive/exercices.mjs', import.meta.url))) {
+  const { EXERCICES: EX, CHAPITRES: CH } = await import('../prive/exercices.mjs');
+  const strip = (h) => h.replace(/<[^>]+>/g, '');
+  ok(new Set(EX.map((e) => e.n)).size === EX.length, 'exercices du manuel', 'numéros en double');
+  ok(Object.keys(CH).join() === '0,1,2,3,4,5,6,7' && Object.values(CH).every((c) => c.titre && c.consigne), 'chapitres du manuel', '8 chapitres (0 à 7) avec titre et consigne');
+  for (const e of EX) {
+    const w = `manuel ${e.n}`;
+    ok(/^[0-7][0-9]$/.test(e.n) && CH[e.n[0]], w, 'numéro ou chapitre');
+    ok((e.texte && strip(e.texte).length > 40) || e.img, w, 'support absent');
+    for (const f of [e.banner, e.img].filter(Boolean)) ok(existsSync(new URL(`../prive/img/${f}`, import.meta.url)), w, `image ${f} absente de prive/img/`);
+    ok(e.items.length > 0 && e.items.every((it) => strip(it.q).length > 1 && strip(it.c).length > 1), w, 'chaque question doit avoir sa correction');
+    if (e.n[0] === '0') {
+      const L = [...e.texte.matchAll(/<b class="pl">([A-E])<\/b>/g)].map((m) => m[1]).join('');
+      const ord = e.items[0].c.replace(/[^A-E]/g, '');
+      ok(L === 'ABCDE' && [...ord].sort().join('') === 'ABCDE', w, `passages A à E et ordre complet (${ord})`);
+      ok([...'ABCDE'].every((x) => e.items[1].c.includes(`<b>${x}</b>`) && e.items[2].c.includes(`(${x})`)), w, 'étape et résumé pour chaque passage');
+    }
+    if (e.n[0] === '1') {
+      const mots = [...e.texte.matchAll(/<b class="mot">(.+?)<\/b>/g)].map((m) => m[1]);
+      ok(mots.length === 1 && e.items[0].q.includes(mots[0]) && /<mark class="ind">/.test(e.texte), w, 'un mot en gras (celui de la question) et des indices surlignés');
+      ok(/« .+ »/.test(e.items[1].c) && [...e.items[1].c.matchAll(/« (.+?) »/g)].every((m) => strip(e.texte).replace(/'/g, '’').includes(m[1].replace(/…/g, '').trim().split(' (')[0].slice(0, 25))), w, 'l’indice cité doit être dans le texte');
+    }
+    if (e.n[0] === '2') {
+      const marks = [...e.texte.matchAll(/<mark class="ref" data-r="(\d)">(.+?)<\/mark>/g)];
+      ok(marks.length === e.items.length && marks.every((m, k) => e.items[k].q === `« ${m[2]} »` && e.items[k].r === Number(m[1])), w, 'une question par mot surligné, dans l’ordre du texte');
+    }
+  }
+  // Le manuel complet : 80 exercices (00 à 79), 10 par chapitre.
+  ok(EX.length === 80 && [...'01234567'].every((c) => EX.filter((e) => e.n[0] === c).length === 10), 'exercices du manuel', `80 exercices attendus, 10 par chapitre (${EX.length})`);
+  for (const e of EX) {
+    const w = `manuel ${e.n}`;
+    if ('3457'.includes(e.n[0])) ok(e.texte && e.items.length === 2, w, 'texte du manuel et 2 questions');
+    if (e.n[0] === '5') ok(e.img && /Illustration [1-4]/.test(e.items[1].c), w, 'les 4 illustrations et la justification');
+    if (e.n[0] === '6') ok(e.img && e.bd && !e.texte, w, 'bande dessinée (image privée) sans texte');
+  }
+  const sel = parseSelection('00, 13 25 ; 20-21 ch1 99 x 45', EX);
+  ok(JSON.stringify(sel.list) === JSON.stringify(['00', '13', '25', '20', '21', '10', '11', '12', '14', '15', '16', '17', '18', '19', '45']) && sel.unknown.join() === '99,x' && !sel.later.length, 'sélection', `lecture de « 00, 13 25 ; 20-21 ch1 99 x 45 » : ${JSON.stringify(sel)}`);
+  const s2 = parseSelection('00, 13, 25', EX);
+  ok(s2.list.join() === '00,13,25' && !s2.unknown.length, 'sélection', 'lecture de « 00, 13, 25 »');
+}
+for (const f of ['exos.bin', 'manuel.bin', 'cle.json']) {
+  const u = new URL(`../public/prof/${f}`, import.meta.url);
+  if (!existsSync(u)) continue;
+  const head = readFileSync(u).subarray(0, 6000).toString('latin1');
+  ok(!/%PDF|Consigne|consigne|COMPR|surlign|Jack|<mark/.test(head), `public/prof/${f}`, 'fichier publié en clair : il doit être chiffré');
+}
+const pub = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+ok(pub.includes('href="#prof"'), 'index.html', 'lien « Espace enseignant » en bas de page');
+
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 ok(html.includes('Lecture-compréhension CM2') && html.includes('#c4520a'), 'index.html', 'titre ou couleur');
 
