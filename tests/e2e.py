@@ -269,7 +269,7 @@ def prof_check(page, size):
     if page.is_checked('#xcorr'): page.click('#xcorr'); page.wait_for_selector('#xpaper')
     if not page.is_checked('#xlines'): page.click('#xlines'); page.wait_for_selector('#xpaper')
     ok(page.locator('.xex').count() == 3 and page.locator('.xcorr').count() == 0, where, 'impression : 3 exercices, sans correction')
-    ok(page.locator('.xtop .logo').count() == 1 and 'Prénom' in page.inner_text('.xtop'), where, 'impression : logo et ligne « Prénom / Date »')
+    ok(page.locator('.xtop .logo-img').count() == 1 and 'Prénom' in page.inner_text('.xtop'), where, 'impression : logo (en image) et ligne « Prénom / Date »')
     bg = page.evaluate("() => [...document.querySelectorAll('.xline, .xlines, .xex, .xpaper')].map((e) => getComputedStyle(e).backgroundColor)")
     ok(len(bg) > 3 and all(b == 'rgb(255, 255, 255)' for b in bg), where, f'lignes : fond blanc opaque attendu ({set(bg)})')
     page.click('#xcorr'); page.wait_for_selector('.xcorr')
@@ -278,11 +278,68 @@ def prof_check(page, size):
     ok(page.locator('.pbar').is_hidden() and page.locator('.site-foot').is_hidden(), where, 'impression : les réglages ne doivent pas être imprimés')
     page.emulate_media(media='screen')
     page.click('#xcorr'); page.wait_for_selector('#xpaper')
+    if size == 'portable': bex_check(page, where)
     page.click('#xback'); page.wait_for_selector('#plock')
     page.click('#plock'); page.wait_for_timeout(100)
     nav(page, '#prof'); page.wait_for_selector('#pw')
     page.reload(); page.wait_for_selector('#pw')
     ok(page.evaluate("() => !localStorage.getItem('cm2-comprehension-prof') && !sessionStorage.getItem('cm2-comprehension-prof')"), where, 'Verrouiller doit oublier le mot de passe')
+
+
+def bex_check(page, where):
+    # Banque d'exercices sur les 80 exercices : A4 paysage, recto + verso par exercice, rien ne déborde.
+    page.click('#xback'); page.wait_for_selector('#pprint')
+    page.click('#pclear'); page.fill('#pnums', 'ch0 ch1 ch2 ch3 ch4 ch5 ch6 ch7'); page.click('#psel button')
+    page.click('#pprint'); page.wait_for_selector('#xpaper')
+    page.click('[data-g="layout"][data-v="bex"]'); page.wait_for_selector('.bsheet')
+    page.wait_for_timeout(2500)
+    r = page.evaluate('''() => {
+      const MM = 96 / 25.4, rec = [...document.querySelectorAll('.brecto')], ver = [...document.querySelectorAll('.bverso')];
+      const t = document.querySelector('.btext'), cs = getComputedStyle(t);
+      return { rec: rec.length, ver: ver.length, sheets: document.querySelectorAll('.bsheet').length,
+        alt: [...document.querySelectorAll('.bsheet')].every((s, i) => s.classList.contains(i % 2 ? 'bverso' : 'brecto')),
+        page: document.getElementById('xpagesize').textContent, over: !document.getElementById('xover').hidden,
+        minpt: Math.min(...rec.map((x) => +x.dataset.pt)), small: rec.filter((x) => +x.dataset.pt < 14).map((x) => x.dataset.n),
+        recOver: rec.filter((x) => [...x.querySelectorAll('.bcol, .bbody')].some((c) => c.scrollHeight > c.clientHeight + 1)).map((x) => x.dataset.n),
+        verOver: ver.filter((v) => v.querySelector('.btext').scrollHeight > 170 * MM + 1).map((v) => v.dataset.c),
+        sheetH: [...document.querySelectorAll('.bsheet')].every((s) => Math.abs(s.getBoundingClientRect().height / (parseFloat(getComputedStyle(document.getElementById('xpaper')).zoom) || 1) - 209 * MM) < 2),
+        svg: ver.every((v) => v.querySelector('svg.bsvg rect')?.getAttribute('fill') === '#ffffff' && v.querySelectorAll('svg.bsvg line').length > 20),
+        color: cs.color, font: cs.fontFamily, logos: document.querySelectorAll('.btop .logo-img').length,
+        empty: ver.filter((v) => !v.querySelector('.bline')).map((v) => v.dataset.c),
+        remarks: ver.filter((v) => /Remarque|on accepte|Dans le manuel/i.test(v.textContent)).map((v) => v.dataset.c),
+        prenom: rec.some((x) => /Prénom/.test(x.textContent)),
+        zs: ver.map((v) => +v.dataset.z),
+        titres: ver.filter((v) => { const f = v.querySelector('.btext').firstElementChild, c = getComputedStyle(f);
+          return !(f.classList.contains('btitre') && /^Lecture-Compréhension : .+ \(\d\d\)$/.test(f.textContent.trim()) && f.textContent.includes('(' + v.dataset.c + ')')
+            && c.color === 'rgb(198, 40, 40)' && c.textDecorationLine.includes('underline') && c.textDecorationColor === 'rgb(198, 40, 40)' && /Playwrite FR Moderne/.test(c.fontFamily)); }).map((v) => v.dataset.c) };
+    }''')
+    ok(r['rec'] == 80 and r['ver'] == 80 and r['sheets'] == 160 and r['alt'], where, f"BEX : 80 rectos et 80 versos en alternance ({r['rec']}, {r['ver']})")
+    ok('landscape' in r['page'], where, 'BEX : page A4 paysage')
+    ok(not r['over'] and not r['recOver'] and not r['verOver'], where, f"BEX : dépassement ({r['recOver']} / {r['verOver']})")
+    ok(r['minpt'] >= 14 and not r['small'], where, f"BEX : texte du recto sous 14 pt ({r['small']})")
+    ok(r['sheetH'], where, 'BEX : chaque page fait exactement 209 mm de haut')
+    ok(r['svg'], where, 'BEX : papier Seyès en SVG à fond blanc')
+    ok(r['color'] == 'rgb(29, 63, 166)' and 'Playwrite FR Moderne' in r['font'], where, f"BEX : correction en bleu et en cursive ({r['color']}, {r['font']})")
+    ok(r['logos'] == 80, where, f"BEX : logo en image sur chaque recto ({r['logos']})")
+    ok(not r['empty'] and not r['remarks'], where, f"BEX : verso vide ou remarque pour l’enseignant ({r['empty']}, {r['remarks']})")
+    ok(not r['prenom'], where, 'BEX : pas de ligne Prénom / Date')
+    ok(all(1 <= z <= 4 for z in r['zs']), where, f"BEX : agrandissement du cahier entre ×1 et ×4 ({sorted(set(r['zs']))})")
+    ok(max(r['zs']) >= 3, where, f"BEX : les corrections courtes sont agrandies au moins ×3 ({max(r['zs'])})")
+    ok(not r['titres'], where, f"BEX : titre rouge souligné « Lecture-Compréhension : … (n°) » en 1re ligne ({r['titres'][:5]})")
+    print('  BEX agrandissements :', {z: r['zs'].count(z) for z in sorted(set(r['zs']))})
+    # Alignement : chaque ligne d'écriture est posée sur une grande ligne du Seyès (tous les 8 mm × agrandissement).
+    al = page.evaluate('''() => { const MM = 96 / 25.4; const bad = [];
+      document.querySelectorAll('.bverso').forEach((v) => { const t = v.querySelector('.btext'), top = v.querySelector('.bseyes').getBoundingClientRect().top;
+        const z = parseFloat(getComputedStyle(document.getElementById('xpaper')).zoom) || 1;
+        t.querySelectorAll('.bline').forEach((l) => { const p = document.createElement('span'); p.className = 'bprobe'; l.prepend(p);
+          const y = (p.getBoundingClientRect().top - top) / z / MM; p.remove(); const g = 8 * (+v.dataset.z || 1); const d = Math.abs(y / g - Math.round(y / g)) * g; if (d > 0.3) bad.push(v.dataset.c + ':' + y.toFixed(2)); }); });
+      return bad; }''')
+    ok(not al, where, f'BEX : ligne d’écriture hors d’une grande ligne ({al[:5]})')
+    page.emulate_media(media='print')
+    ok(page.locator('.pbar').is_hidden(), where, 'BEX : les réglages ne doivent pas être imprimés')
+    page.emulate_media(media='screen')
+    page.click('[data-g="layout"][data-v="page"]'); page.wait_for_selector('.xsheet')
+    ok('portrait' in page.evaluate("() => document.getElementById('xpagesize').textContent") and page.locator('.bsheet').count() == 0, where, 'BEX : retour en A4 portrait')
 
 
 def main():

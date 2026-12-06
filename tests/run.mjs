@@ -263,6 +263,9 @@ if (existsSync(new URL('../prive/exercices.mjs', import.meta.url))) {
     if ('3457'.includes(e.n[0])) ok(e.texte && e.items.length === 2, w, 'texte du manuel et 2 questions');
     if (e.n[0] === '5') ok(e.img && /Illustration [1-4]/.test(e.items[1].c), w, 'les 4 illustrations et la justification');
     if (e.n[0] === '6') ok(e.img && e.bd && !e.texte, w, 'bande dessinée (image privée) sans texte');
+    // Banque d'exercices : le verso « cahier » contient seulement ce que l'élève écrit.
+    ok(Array.isArray(e.cahier) && e.cahier.length && e.cahier.every((l) => l.h && l.h.replace(/<[^>]+>/g, '').trim()), w, 'verso BEX (cahier) vide');
+    ok(e.cahier.every((l) => !/<i>|Remarque|on accepte|Dans le manuel|voir la remarque/i.test(l.h)), w, 'verso BEX : pas de remarque pour l’enseignant');
   }
   const sel = parseSelection('00, 13 25 ; 20-21 ch1 99 x 45', EX);
   ok(JSON.stringify(sel.list) === JSON.stringify(['00', '13', '25', '20', '21', '10', '11', '12', '14', '15', '16', '17', '18', '19', '45']) && sel.unknown.join() === '99,x' && !sel.later.length, 'sélection', `lecture de « 00, 13 25 ; 20-21 ch1 99 x 45 » : ${JSON.stringify(sel)}`);
@@ -277,6 +280,12 @@ for (const f of ['exos.bin', 'manuel.bin', 'cle.json']) {
 }
 const pub = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 ok(pub.includes('href="#prof"'), 'index.html', 'lien « Espace enseignant » en bas de page');
+{ // Banque d'exercices : police cursive intégrée, page paysage, Seyès en SVG.
+  const css = readFileSync(new URL('../public/css/style.css', import.meta.url), 'utf8'), pj = readFileSync(new URL('../public/js/prof.js', import.meta.url), 'utf8');
+  ok(css.includes("--f-title: 'Playwrite FR Moderne'") && pub.includes('Playwrite+FR+Moderne'), 'style.css', 'police cursive Playwrite FR Moderne pour les titres et le verso de la BEX');
+  ok(pj.includes('@page { size: A4 landscape; margin: 0; }') && pj.includes('<rect width=') && pj.includes('fill="#ffffff"'), 'prof.js', 'BEX : page paysage et Seyès en SVG à fond blanc');
+  ok(/const ZOOMS = \[4,/.test(pj) && pj.includes('Lecture-Compréhension : ${esc(chap(ex).titre)} (${ex.n})'), 'prof.js', 'BEX : verso agrandi jusqu’à ×4 et titre de la leçon');
+}
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 ok(html.includes('Lecture-compréhension CM2') && html.includes('#c4520a'), 'index.html', 'titre ou couleur');

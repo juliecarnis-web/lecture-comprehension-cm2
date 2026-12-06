@@ -2,7 +2,7 @@
 // projetés un par un au TNI avec leur correction, et le PDF d'une sélection, prêt à imprimer (avec ou sans correction).
 // Le contenu (prive/) est chiffré par `npm run chiffrer` dans public/prof/ ; il ne se lit qu'avec le mot de passe.
 import { unlock, resume, lock, unlocked, readJson, readBlob, remembered } from './coffre.js';
-import { esc } from './lib.js';
+import { esc, imgSrc } from './lib.js';
 import * as store from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -271,8 +271,83 @@ const framed = () => { try { return !!globalThis.__PROF && window.top !== window
 const BLOCKED = '<b>L’impression est bloquée dans l’aperçu de claude.ai</b> (protection de l’aperçu). Sur votre site, ce bouton ouvre la fenêtre d’impression. Pour essayer avant de publier : dans le terminal de VS Code, <code>npm start</code>, puis ouvrez l’adresse affichée suivie de <code>#prof</code>.';
 const PAGE_PX = 257 * 96 / 25.4; // hauteur utile d'une page A4 (297 mm − marges − en-tête), en pixels CSS
 const linesFor = (ex) => (chapOf(ex.n) === '0' ? 8 : chapOf(ex.n) === '2' ? Math.min(8, ex.items.length + 1) : 5);
+
+// ───── Banque d'exercices (BEX) : A4 paysage, un exercice par page, correction au verso en cursive bleue sur papier Seyès
+const MM = 96 / 25.4; // pixels CSS par millimètre
+const SEYES = { w: 277, h: 170, big: 8, small: 2, marge: 24 }; // zone Seyès du verso (mm)
+const BZ_MIN = 14 / 12; // le texte du recto ne descend jamais sous 14 pt (12 pt × --bz)
+// Papier Seyès dessiné en SVG (et non en image de fond) : il s'imprime même quand le navigateur n'imprime pas les fonds
+// (Safari par défaut), avec des traits pleins, sans transparence. « z » = agrandissement du cahier (×1 à ×4) :
+// les carreaux et l'écriture grandissent ensemble, comme un zoom sur une page de cahier.
+const ZOOMS = [4, 3.5, 3, 2.5, 2, 1.75, 1.5, 1.25, 1];
+const margeOf = (z) => Math.min(SEYES.marge * z, 32); // la marge grandit aussi, sans dépasser 32 mm
+function seyesSvg(z = 1) {
+  const { w, h } = SEYES, big = SEYES.big * z, small = SEYES.small * z, marge = margeOf(z), sw = Math.min(z, 2.5); let l = '';
+  for (let k = 1; k * small < h; k++) if (k % 4) l += `<line x1="0" y1="${k * small}" x2="${w}" y2="${k * small}" stroke="#c6cdea" stroke-width="${0.12 * sw}"/>`;
+  for (let x = marge + big; x < w; x += big) l += `<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="#c6cdea" stroke-width="${0.12 * sw}"/>`;
+  for (let y = big; y < h; y += big) l += `<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="#7d84c4" stroke-width="${0.25 * sw}"/>`;
+  l += `<line x1="${marge}" y1="0" x2="${marge}" y2="${h}" stroke="#d9403a" stroke-width="${0.35 * sw}"/>`;
+  return `<svg class="bsvg" viewBox="0 0 ${w} ${h}" width="${w}mm" height="${h}mm" aria-hidden="true"><rect width="${w}" height="${h}" fill="#ffffff"/>${l}</svg>`;
+}
+// Correction telle que l'élève l'écrit dans son cahier (champ « cahier » de prive/exercices.mjs) : la réponse seule,
+// sans les remarques destinées à l'enseignant ; numéro de la question dans la marge.
+const cahierLine = (l) => `<p class="bline">${l.no ? `<span class="bno">${l.no}</span>` : ''}${l.h}</p>`;
+// Première ligne : le titre, comme dans le cahier (rouge, souligné en rouge) : « Lecture-Compréhension : titre (n°) ».
+const cahierTitre = (ex) => `<p class="bline btitre">Lecture-Compréhension : ${esc(chap(ex).titre)} (${ex.n})</p>`;
+// Applique l'agrandissement z à un verso : carreaux, taille de l'écriture, marge.
+function setZoom(v, z) {
+  v.dataset.z = String(z);
+  const box = v.querySelector('.bseyes');
+  box.style.setProperty('--sz', String(z)); box.style.setProperty('--mg', `${margeOf(z)}mm`);
+  box.querySelector('.bsvg').outerHTML = seyesSvg(z);
+}
+// Place la première ligne d'écriture exactement sur une grande ligne du Seyès, puis chaque ligne suivante une grande
+// ligne plus bas (line-height = 8 mm × z) : la ligne de base est mesurée sur la police réellement chargée.
+// Lectures et écritures groupées : une seule mise en page du navigateur pour toutes les fiches.
+function alignSeyes(root) {
+  const ts = [...root.querySelectorAll('.btext')];
+  ts.forEach((t) => { t.style.paddingTop = '0px'; });
+  const bases = ts.map((t) => {
+    const probe = document.createElement('span'); probe.className = 'bprobe'; t.firstElementChild?.prepend(probe);
+    const base = probe.getBoundingClientRect().top - t.getBoundingClientRect().top; probe.remove(); return base;
+  });
+  ts.forEach((t, i) => {
+    const z = +(t.closest('.bverso')?.dataset.z || 1);
+    const target = (z >= 2 ? 1 : 2) * SEYES.big * z * MM; // 1re grande ligne en grand format, 2e en format normal
+    t.style.paddingTop = `${Math.max(0, target - bases[i])}px`;
+  });
+}
+// Verso : le plus grand agrandissement (jusqu'à ×4) pour lequel toute la correction tient sur la page.
+// Toutes les fiches essaient ×4, puis celles qui débordent essaient le cran suivant, etc.
+function fitVerso(root) {
+  let todo = [...root.querySelectorAll('.bverso')];
+  for (const z of ZOOMS) {
+    if (!todo.length) break;
+    todo.forEach((v) => setZoom(v, z));
+    alignSeyes(root);
+    if (z === ZOOMS[ZOOMS.length - 1]) break;
+    todo = todo.filter((v) => v.querySelector('.btext').scrollHeight > SEYES.h * MM + 1);
+  }
+}
+// Recto : le texte grandit jusqu'à remplir sa page (jamais sous 14 pt). Renvoie les exercices qui dépassent encore.
+function fitRecto(root) {
+  const over = [];
+  root.querySelectorAll('.brecto').forEach((r) => {
+    const box = r.querySelector('.bbody'); let z = 2.4;
+    const cols = [...box.querySelectorAll('.bcol')];
+    const ok = () => cols.every((c) => c.scrollHeight <= c.clientHeight + 1) && box.scrollHeight <= box.clientHeight + 1;
+    box.style.setProperty('--bz', z);
+    while (!ok() && z > BZ_MIN) { z = Math.max(BZ_MIN, z - 0.04); box.style.setProperty('--bz', z.toFixed(3)); }
+    r.dataset.pt = (12 * z).toFixed(1);
+    if (!ok()) over.push(r.dataset.n);
+  });
+  root.querySelectorAll('.bverso').forEach((v) => { const t = v.querySelector('.btext'); if (t.scrollHeight > SEYES.h * MM + 1) over.push(`${v.dataset.c} (correction)`); });
+  return over;
+}
+
 export function printView(ctx, list, cfg, save) {
   const today = new Date().toLocaleDateString('fr-FR');
+  const bex = cfg.layout === 'bex';
   const head = (sub) => `<header class="xtop"><span class="logo" aria-hidden="true"></span><div><b>Compréhension CM2</b><span>${sub}</span></div><div class="xname">Prénom : ____________________ &nbsp; Date : ____________</div></header>`;
   const exHtml = (ex) => `<article class="xex" data-n="${ex.n}">
       <header class="xh"><span class="xn">${ex.n}</span><span class="xsf">${esc(chap(ex).titre)}</span><span class="xch">Chapitre ${chapOf(ex.n)}</span></header>
@@ -282,36 +357,99 @@ export function printView(ctx, list, cfg, save) {
       ${cfg.lines ? `<div class="xlines" aria-hidden="true">${'<div class="xline"></div>'.repeat(linesFor(ex))}</div>` : ''}
     </article>`;
   const corrHtml = (ex) => `<article class="xex xcorr" data-c="${ex.n}"><header class="xh"><span class="xn">${ex.n}</span><span class="xsf">Correction</span><span class="xch">${esc(chap(ex).titre)}</span></header>${corrList(ex)}</article>`;
-  const body = cfg.corr
-    ? list.map((ex, k) => `<section class="xsheet${k ? ' xbreak' : ''}">${head('Exercices du manuel')}${exHtml(ex)}</section><section class="xsheet xbreak xverso">${corrHtml(ex)}</section>`).join('')
-    : `<section class="xsheet">${head('Exercices du manuel')}${list.map(exHtml).join('')}</section>`;
+  // BEX, recto : le texte du manuel à gauche, la consigne et les questions à droite ; l'illustration ou la BD en grand.
+  // Chapitre 5 : les 4 illustrations en grille 2 × 2 (images de l'appli, une par illustration) pour qu'on les voie en grand.
+  const ill4 = (ex) => `<div class="pgrid4">${[1, 2, 3, 4].map((i) => `<img src="${imgSrc(`c${ex.n}-${i}`)}" alt="Illustration ${i}">`).join('')}</div>`;
+  const bexRecto = (ex) => {
+    const k = chapOf(ex.n), wide = !ex.texte; // BD : l'image prend la plus grande place
+    // Le titre remplace l'image de titre (chapitre 0) : toute la hauteur va au texte.
+    const fig = ex.img ? `<figure class="pimg${ex.bd ? ' pbd' : ''}"><img src="${ex.img}" alt="${ex.bd ? 'Bande dessinée' : 'Illustrations'} de l’exercice ${ex.n}"></figure>`
+      : ex.bdOmis ? '<p class="pomis">La bande dessinée de cet exercice n’est pas incluse dans l’aperçu de claude.ai (œuvre protégée). Elle s’imprime depuis votre site, après le mot de passe.</p>' : '';
+    const left = `${ex.titre ? `<p class="ptitre">${esc(ex.titre)}</p>` : ''}${ex.texte ? `<div class="ptexte xtexte">${ex.texte}</div>` : fig}`;
+    return `<section class="bsheet brecto" data-n="${ex.n}">
+      <header class="btop"><span class="logo" aria-hidden="true"></span><b>Compréhension CM2</b><span class="bsub">Banque d’exercices · ${esc(chap(ex).titre)}</span><span class="bnum">${ex.n}</span></header>
+      <div class="bbody${wide ? ' bwide' : ''} bch${k}">
+        <div class="bcol bsup">${left}</div>
+        <div class="bcol bq"><p class="xcons">${chap(ex).consigne}</p>
+          <ol class="xql${ex.items.length === 1 ? ' single' : ''}">${ex.items.map((it) => `<li>${it.q}</li>`).join('')}</ol>
+          ${cfg.lines ? `<div class="xlines" aria-hidden="true">${'<div class="xline"></div>'.repeat(k === '5' ? 2 : Math.min(5, linesFor(ex)))}</div>` : ''}
+          ${k === '5' ? ill4(ex) : ex.texte ? fig : ''}</div>
+      </div>
+    </section>`;
+  };
+  const bexVerso = (ex) => `<section class="bsheet bverso xverso" data-c="${ex.n}">
+      <header class="btop"><span class="bsub">Correction de l’exercice</span><span class="bnum">${ex.n}</span><span class="bch">${esc(chap(ex).titre)}</span></header>
+      <div class="bseyes">${seyesSvg()}<div class="btext">${cahierTitre(ex)}${(ex.cahier || []).map(cahierLine).join('')}</div></div>
+    </section>`;
+  const body = bex
+    ? list.map((ex) => bexRecto(ex) + bexVerso(ex)).join('')
+    : cfg.corr
+      ? list.map((ex, k) => `<section class="xsheet${k ? ' xbreak' : ''}">${head('Exercices du manuel')}${exHtml(ex)}</section><section class="xsheet xbreak xverso">${corrHtml(ex)}</section>`).join('')
+      : `<section class="xsheet">${head('Exercices du manuel')}${list.map(exHtml).join('')}</section>`;
+  const lay = bex ? 'bex' : cfg.corr ? 'page' : cfg.layout;
   ctx.setView(`<div class="no-print pbar">
       <h1>Aperçu avant impression</h1>
       <p class="lead">${list.length} exercice${list.length > 1 ? 's' : ''} : ${list.map((e) => e.n).join(', ')}.</p>
-      <div class="field"><span class="lab">Mise en page</span><div class="chips"><button type="button" class="chip" data-g="layout" data-v="suite"${cfg.corr ? ' disabled' : ''}>À la suite (sans couper un exercice)</button><button type="button" class="chip" data-g="layout" data-v="page">Un exercice par page</button></div></div>
+      <div class="field"><span class="lab">Mise en page</span><div class="chips">
+        <button type="button" class="chip" data-g="layout" data-v="suite"${cfg.corr && !bex ? ' disabled' : ''}>Fiche A4 portrait : à la suite (sans couper un exercice)</button>
+        <button type="button" class="chip" data-g="layout" data-v="page">Fiche A4 portrait : un exercice par page</button>
+        <button type="button" class="chip" data-g="layout" data-v="bex">Banque d’exercices (BEX) : A4 paysage, correction au verso</button></div></div>
       <label class="switch"><input type="checkbox" id="xlines" ${cfg.lines ? 'checked' : ''}> Lignes pour répondre sous chaque exercice</label>
-      <label class="switch"><input type="checkbox" id="xcorr" ${cfg.corr ? 'checked' : ''}> Ajouter la correction au verso (sur la page qui suit chaque exercice)</label>
-      ${cfg.corr ? '<p class="vnote">Imprimez en <b>recto verso</b> : chaque exercice est au recto, sa correction au verso, invisible pendant la passation.</p><p class="xmsg" id="xover" hidden></p>' : ''}
+      ${bex ? '' : `<label class="switch"><input type="checkbox" id="xcorr" ${cfg.corr ? 'checked' : ''}> Ajouter la correction au verso (sur la page qui suit chaque exercice)</label>`}
+      ${bex ? '<p class="vnote"><b>Banque d’exercices</b> : chaque exercice en grand sur une page A4 paysage ; au verso, la correction écrite en cursive bleue sur papier Seyès, comme dans le cahier. Imprimez en <b>recto verso, retournement sur le bord court</b>, et vérifiez que l’orientation choisie est « Paysage ».</p><p class="xmsg" id="xover" hidden></p>'
+        : cfg.corr ? '<p class="vnote">Imprimez en <b>recto verso</b> : chaque exercice est au recto, sa correction au verso, invisible pendant la passation.</p><p class="xmsg" id="xover" hidden></p>' : ''}
       <div class="actions"><button class="btn big" id="xprint">🖨 Imprimer / Enregistrer en PDF</button><button class="btn ghost" id="xback">← Retour</button></div>
       <p class="vnote">Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » comme imprimante pour obtenir le fichier.</p>
       <p class="xmsg" id="xmsg" role="alert"${framed() ? '' : ' hidden'}>${framed() ? BLOCKED : ''}</p>
     </div>
-    <div class="xpaper ${cfg.corr || cfg.layout === 'page' ? 'perpage' : ''}" id="xpaper">${body}<p class="xfoot">Compréhension CM2 · ${today}</p></div>`, { title: 'Impression' });
+    <div class="xpaper ${bex ? 'bex' : cfg.corr || cfg.layout === 'page' ? 'perpage' : ''}" id="xpaper">${body}${bex ? '' : `<p class="xfoot">Compréhension CM2 · ${today}</p>`}</div>`, { title: 'Impression' });
   ctx.mount(null);
   document.body.classList.add('printing');
+  document.body.classList.toggle('print-bex', bex);
+  // Orientation de la page : paysage pour la banque d'exercices, portrait sinon.
+  let ps = document.getElementById('xpagesize');
+  if (!ps) { ps = document.createElement('style'); ps.id = 'xpagesize'; document.head.append(ps); }
+  ps.textContent = bex ? '@page { size: A4 landscape; margin: 0; }' : '@page { size: A4 portrait; margin: 10mm 10mm 12mm; }';
   const re = () => printView(ctx, list, cfg, save);
-  $$('[data-g="layout"]').forEach((b) => { b.setAttribute('aria-pressed', String((cfg.corr ? 'page' : cfg.layout) === b.dataset.v)); b.addEventListener('click', () => { cfg.layout = b.dataset.v; save(); re(); }); });
+  $$('[data-g="layout"]').forEach((b) => { b.setAttribute('aria-pressed', String(lay === b.dataset.v)); b.addEventListener('click', () => { if (cfg.layout === 'bex' && b.dataset.v !== 'bex') cfg.corr = false; cfg.layout = b.dataset.v; save(); re(); }); });
   $('#xlines').addEventListener('change', (e) => { cfg.lines = e.target.checked; save(); re(); });
-  $('#xcorr').addEventListener('change', (e) => { cfg.corr = e.target.checked; save(); re(); });
-  // Un exercice plus haut qu'une page peut être coupé (sinon il laisserait une page presque vide).
-  requestAnimationFrame(() => $$('.xex').forEach((x) => x.classList.toggle('xlong', x.scrollHeight > PAGE_PX)));
-  // Recto verso : un exercice qui dépasse une page décalerait toutes les corrections suivantes. On le signale.
-  if (cfg.corr) {
-    requestAnimationFrame(() => {
-      const over = $$('.xsheet:not(.xverso)').filter((s) => s.scrollHeight > PAGE_PX + 40).map((s) => s.querySelector('.xex')?.dataset.n).filter(Boolean);
+  $('#xcorr')?.addEventListener('change', (e) => { cfg.corr = e.target.checked; save(); re(); });
+  const paper = $('#xpaper');
+  // Logo en image (et non en fond CSS) : il s'imprime aussi quand le navigateur n'imprime pas les fonds (Safari par défaut).
+  paper.querySelectorAll('.logo').forEach((el) => {
+    const m = getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)$/);
+    if (m) el.outerHTML = `<img class="logo-img" src="${m[1]}" alt="">`;
+  });
+  if (bex) {
+    const layout = (verso = true) => {
+      paper.style.zoom = '';
+      if (verso) fitVerso(paper);
+      const over = fitRecto(paper);
       const m = $('#xover');
-      if (m && over.length) { m.hidden = false; m.innerHTML = `Attention : l’exercice ${over.join(', ')} risque de dépasser une page (le verso ne serait plus en face). Décochez les lignes ou imprimez-le à part.`; }
-    });
+      if (m) { m.hidden = !over.length; m.innerHTML = over.length ? `Attention : l’exercice ${over.join(', ')} dépasse une page (le verso ne serait plus en face). Décochez les lignes ou imprimez-le à part.` : ''; }
+      // À l'écran seulement : les pages paysage sont réduites pour tenir dans la fenêtre.
+      const w = 297 * MM + 24; paper.style.zoom = innerWidth < w ? String(Math.max(0.3, (innerWidth - 24) / w)) : '';
+    };
+    layout();
+    // Les images et la police cursive arrivent après le premier affichage : on remet en page quand elles sont là.
+    // (une image ne change que le recto ; plusieurs images arrivées ensemble = une seule remise en page)
+    let raf = 0;
+    const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (document.body.contains(paper)) layout(false); }); };
+    paper.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', later, { once: true }); });
+    document.fonts?.ready.then(() => { if (document.body.contains(paper)) layout(); });
+    window.addEventListener('beforeprint', () => { if (document.body.contains(paper)) { paper.style.zoom = ''; alignSeyes(paper); } });
+    window.addEventListener('afterprint', () => { if (document.body.contains(paper)) layout(); });
+  } else {
+    // Un exercice plus haut qu'une page peut être coupé (sinon il laisserait une page presque vide).
+    requestAnimationFrame(() => $$('.xex').forEach((x) => x.classList.toggle('xlong', x.scrollHeight > PAGE_PX)));
+    // Recto verso : un exercice qui dépasse une page décalerait toutes les corrections suivantes. On le signale.
+    if (cfg.corr) {
+      requestAnimationFrame(() => {
+        const over = $$('.xsheet:not(.xverso)').filter((s) => s.scrollHeight > PAGE_PX + 40).map((s) => s.querySelector('.xex')?.dataset.n).filter(Boolean);
+        const m = $('#xover');
+        if (m && over.length) { m.hidden = false; m.innerHTML = `Attention : l’exercice ${over.join(', ')} risque de dépasser une page (le verso ne serait plus en face). Décochez les lignes ou imprimez-le à part.`; }
+      });
+    }
   }
   $('#xprint').addEventListener('click', () => {
     // Certains cadres (l'aperçu de claude.ai) ignorent window.print() sans rien dire : on le détecte et on l'explique.
@@ -324,6 +462,7 @@ export function printView(ctx, list, cfg, save) {
       if (!fired) { const m = $('#xmsg'); if (m) { m.hidden = false; m.innerHTML = BLOCKED; } }
     }, 700);
   });
-  $('#xback').addEventListener('click', () => { document.body.classList.remove('printing'); homeView(ctx); });
-  ctx.mount({ destroy: () => document.body.classList.remove('printing') });
+  const leave = () => { document.body.classList.remove('printing', 'print-bex'); ps.textContent = ''; };
+  $('#xback').addEventListener('click', () => { leave(); homeView(ctx); });
+  ctx.mount({ destroy: leave });
 }

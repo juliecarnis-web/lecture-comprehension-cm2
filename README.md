@@ -68,6 +68,7 @@ Lien discret « 🔒 Espace enseignant » en bas de chaque page (adresse : `#pro
 - **Les exercices du manuel, un par un, avec leur correction** : choisissez des exercices de n’importe quels chapitres en tapant « 00, 13, 25 », une plage « 20-25 » ou un chapitre « ch1 », ou en cliquant dans la liste. Un numéro inconnu est signalé. L’ordre suit votre sélection ou les numéros.
 - **Projeter au TNI** : le texte du manuel en grand, la consigne du chapitre, puis les questions une par une (Espace) ou toutes d’un coup (A). **C** affiche ou masque la correction. ← → pour changer d’exercice, F plein écran, Échap pour revenir. Au détective (chapitre 2), les mots surlignés sont tous de la même couleur ; avec la correction, chaque personnage prend sa couleur.
 - **Préparer le PDF** : aperçu A4 avec le logo et une ligne « Prénom / Date », exercices à la suite (aucun n’est coupé entre deux pages) ou un par page, lignes pour répondre en option. Case **« Ajouter la correction au verso »** : chaque exercice est au recto et sa correction sur la page suivante ; imprimez en recto verso, la correction reste invisible pendant la passation. Cliquez sur « Imprimer / Enregistrer en PDF », puis choisissez « Enregistrer au format PDF ».
+- **Banque d’exercices (BEX)** : troisième mise en page de « Préparer le PDF ». Chaque exercice est imprimé en grand sur une page **A4 paysage** (logo, « Compréhension CM2 · Banque d’exercices », chapitre, numéro ; pas de ligne « Prénom / Date », les fiches sont faites pour resservir). Le texte du manuel est à gauche, la consigne et les questions à droite ; au chapitre 5, les 4 illustrations sont en grille 2 × 2 sous les questions ; au chapitre 6, la BD occupe la plus grande place. Le texte s’agrandit tout seul pour remplir la page, **jamais sous 14 pt** (80 exercices vérifiés : de 14 pt pour les longues histoires du chapitre 0 à près de 29 pt pour les BD), et aucun exercice ne passe sur deux pages. Au **verso**, la correction est écrite comme dans le cahier : **cursive scolaire bleue** (Playwrite FR Moderne) sur **papier Seyès** dessiné en SVG, chaque ligne d’écriture posée sur une grande ligne, les numéros des questions dans la marge. Pour être lisible par toute la classe, **le cahier est agrandi** (carreaux et écriture ensemble, comme un zoom) **autant que la correction le permet, jusqu’à ×4**, sans jamais déborder du verso : les corrections courtes passent à ×3 ou ×4, les plus longues (schémas narratifs du chapitre 0) restent vers ×1,5. Le calcul se fait à l’ouverture, avec la police réellement chargée. **Première ligne** : le titre de la leçon tel qu’il s’écrit dans le cahier, **en rouge, souligné en rouge, en cursive** : « Lecture-Compréhension : Le schéma narratif (00) ». Elle ne garde que ce que l’élève écrit, sans les remarques pour l’enseignant (champ `cahier` de `prive/exercices.mjs`). Imprimez en **recto verso, retournement sur le bord court**, orientation « Paysage ». Le papier Seyès et le logo sont dessinés comme du contenu, pas comme des fonds : ils s’impriment même quand l’option « Imprimer les arrière-plans » est décochée (Safari par défaut).
 - Les lignes pour répondre sont des traits pleins sur fond blanc opaque (aucune transparence) : elles s’impriment de la même façon dans Safari, Chrome, Edge et Firefox, et restent blanches quand le PDF est ouvert dans une autre application.
 
 **Exercices disponibles** : les 80 exercices du manuel, chapitres 0 à 7 (00 à 79). Chapitre 5 : le texte et les 4 illustrations. Chapitre 6 : les bandes dessinées, projetées en grand avec leurs questions.
@@ -170,10 +171,11 @@ Dernier passage (étape 3) : **19 491 contrôles, 0 échec**. En plus pour les n
 
 ## Polices (RGPD)
 
-Titres en cursive scolaire (*Playwrite FR Moderne*) et texte en *Andika*, chargés depuis Google Fonts, comme les applications jumelles. Pour un site sans service tiers : placer les `.woff2` dans `public/fonts/`, supprimer les `<link>` Google Fonts de `index.html` et ajouter les `@font-face` en tête de `style.css` (mêmes noms de familles).
+Titres et verso de la Banque d’exercices en cursive scolaire (*Playwrite FR Moderne*), texte en *Andika*, chargés depuis Google Fonts, comme les applications jumelles. Google reçoit donc l’adresse IP des visiteurs au chargement des polices. **Intégration locale prévue** : dès que les fichiers de la police (zip Google Fonts) sont fournis, ils iront dans `public/fonts/` avec un `@font-face`, et la cursive s’affichera aussi dans l’aperçu claude.ai, sans rien demander à Google. Pour un site sans service tiers : placer les `.woff2` dans `public/fonts/`, supprimer les `<link>` Google Fonts de `index.html` et ajouter les `@font-face` en tête de `style.css` (mêmes noms de familles).
 
 ## À valider par l'enseignante
 
+- **Banque d’exercices** : les versos « cahier » (champ `cahier`), en particulier les phrases de liens du chapitre 3 et les lignes courtes du chapitre 5.
 - **Espace enseignant** : toutes les corrections des 80 exercices du manuel (00 à 79), dans `prive/exercices.mjs` (non publié) : ordre et étapes (ch. 0), sens et indices (ch. 1), personnages (ch. 2), frises et liens de cause (ch. 3), résumés et évolutions (ch. 4), choix d’illustration et justification (ch. 5), lecture des BD (ch. 6), textes révisés (ch. 7).
 
 Tout ce qui suit a été rédigé ou décidé par Claude.
@@ -281,6 +283,20 @@ Tout ce qui suit a été rédigé ou décidé par Claude.
 8. **Chapitre 6, exercice 60** : la question propose « le laboratoire de Gru ou une île » ; réponse : le laboratoire (les Minions sont sur des tapis roulants, casque sur les yeux).
 9. **Chapitre 7** : 74 n’a aucune répétition et 76 une seule (« repas ») : j’ai proposé des déplacements et des ajouts. Pour tous les textes, d’autres révisions sont possibles si le sens reste intact (remarque affichée avec la correction).
 10. **Typographie** : espace insécable avant « ? ! : ; » dans les textes et les questions projetés (un « ? » ne se retrouve jamais seul en début de ligne).
+
+## Cas litigieux — Banque d’exercices (BEX)
+
+1. **Police cursive** : le zip de Playwrite FR Moderne n’a pas été fourni ; la cursive vient pour l’instant de Google Fonts (comme dans Orthographe), ce qui fonctionne sur le site. *À faire* : fournir le zip Google Fonts pour l’intégrer dans `public/fonts/`, vérifier la taille de la cursive sur la vraie police et faire le zoom demandé.
+2. **Chapitre 0** : les longues histoires (5 passages) sont imprimées à 14 pt, le minimum ; le texte prend 70 % de la largeur. Dans Safari, la coupure des lignes peut différer légèrement : si l’alerte « dépasse une page » apparaît, décochez les lignes pour répondre.
+3. **Chapitre 0, verso** : réponse 1 (l’ordre) puis une ligne par étape qui réunit les questions 2 et 3 (« B — situation initiale : … »), numérotée « 2-3) » dans la marge.
+4. **Chapitre 2, verso** : un personnage par ligne, tout en bleu, sans les couleurs du manuel (« Le Petit Poucet : « le petit garçon », … »).
+5. **Chapitre 3, verso** : les 5 événements, puis les liens en phrases avec le mot de liaison souligné (« … <u>parce que</u> … »), rédigés pour la BEX.
+6. **Chapitre 5** : au recto, les 4 illustrations viennent des images de l’appli (une par illustration, en grille 2 × 2) plutôt que de la bande du manuel. Au verso, « C’est l’illustration 4. » puis une ligne courte par illustration écartée (rédigées pour la BEX).
+7. **Chapitre 7, verso** : le texte révisé, avec les mots changés soulignés en vert, puis la liste D / R / A / S.
+8. **Lignes pour répondre** : 5 au plus sur la BEX (2 au chapitre 5, pour laisser la place aux illustrations).
+9. **Agrandissement du verso** : choisi fiche par fiche (crans ×4, ×3,5, ×3, ×2,5, ×2, ×1,75, ×1,5, ×1,25, ×1), le plus grand qui tient sur une page. *Autre option* : un agrandissement unique pour toutes les fiches (il serait alors limité par la plus longue, ≈ ×1,5).
+10. **Titre au verso** : même taille que l’écriture, comme dans le cahier ; aux forts agrandissements, il tient sur deux lignes. *Autre option* : titre plus petit que la correction, sur une seule ligne, pour laisser agrandir un peu plus la réponse. Le numéro entre parenthèses est celui de l’exercice (00 à 79).
+11. **Marge du verso** : elle grandit avec le cahier mais plafonne à 32 mm, pour laisser la largeur à l’écriture ; les numéros des questions restent dans la marge.
 
 ## Décisions prises (02/12)
 
