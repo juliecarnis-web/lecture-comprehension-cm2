@@ -310,7 +310,7 @@ def bex_check(page, where):
         prenom: rec.some((x) => /Prénom/.test(x.textContent)),
         zs: ver.map((v) => +v.dataset.z),
         titres: ver.filter((v) => { const f = v.querySelector('.btext').firstElementChild, c = getComputedStyle(f);
-          return !(f.classList.contains('btitre') && /^Lecture-Compréhension : .+ \(\d\d\)$/.test(f.textContent.trim()) && f.textContent.includes('(' + v.dataset.c + ')')
+          return !(f.classList.contains('btitre') && /^Lecture-Compréhension : .+ \\(\\d\\d\\)$/.test(f.textContent.trim()) && f.textContent.includes('(' + v.dataset.c + ')')
             && c.color === 'rgb(198, 40, 40)' && c.textDecorationLine.includes('underline') && c.textDecorationColor === 'rgb(198, 40, 40)' && /Playwrite FR Moderne/.test(c.fontFamily)); }).map((v) => v.dataset.c) };
     }''')
     ok(r['rec'] == 80 and r['ver'] == 80 and r['sheets'] == 160 and r['alt'], where, f"BEX : 80 rectos et 80 versos en alternance ({r['rec']}, {r['ver']})")
@@ -340,6 +340,50 @@ def bex_check(page, where):
     page.emulate_media(media='screen')
     page.click('[data-g="layout"][data-v="page"]'); page.wait_for_selector('.xsheet')
     ok('portrait' in page.evaluate("() => document.getElementById('xpagesize').textContent") and page.locator('.bsheet').count() == 0, where, 'BEX : retour en A4 portrait')
+
+
+def qcm_tni_all(page, size):
+    """Au TNI (1920 x 1080), TOUTES les questions du QCM, une par une, en mode « En classe » :
+    question puis réponse avec l'explication, sans défilement, texte d'au moins 16 px.
+    Lancé en dernier : l'écran de réglages garde ensuite le nombre d'écrans choisi (60)."""
+    total = page.evaluate("async () => { const m = await import('./js/content/qcm.js'); return Object.fromEntries(Object.entries(m.QCM).map(([k, v]) => [k, v.length])); }")
+    measure = """() => {
+      const m = document.querySelector('.fmain');
+      const els = [...document.querySelectorAll('.fmain .fq, .fmain .fchoices span, .fmain .fans .val, .fmain .fwhy')];
+      const vis = els.filter((e) => e.textContent.trim());
+      return { inner: [m.scrollHeight, m.clientHeight, m.scrollWidth, m.clientWidth],
+        page: [document.documentElement.scrollHeight, innerHeight, document.documentElement.scrollWidth, innerWidth],
+        minfs: Math.min(...vis.map((e) => parseFloat(getComputedStyle(e).fontSize))),
+        q: document.querySelector('.fmain .fq')?.textContent.trim() || '' };
+    }"""
+    n = 0
+    for nid in READY:
+        where = f'[{size}] QCM au TNI, chapitre {nid}'
+        nav(page, f'#classe?n={nid}&m=qcm&c=60&t=0')
+        page.wait_for_selector('#launch')
+        ok(page.locator('.stepper output').first.inner_text().strip() == '60', where, 'le réglage « 60 écrans » de l’adresse n’est pas repris')
+        page.click('#launch')
+        page.wait_for_selector('.flash')
+        seen = set()
+        for k in range(total[nid]):
+            for state in ('question', 'réponse'):
+                if state == 'réponse':
+                    page.keyboard.press('Space')
+                    page.wait_for_selector('.fans .fwhy')
+                page.wait_for_timeout(90)
+                r = page.evaluate(measure)
+                w = f'{where} n° {k + 1} ({state}) « {r["q"][:50]} »'
+                ok(r['inner'][0] <= r['inner'][1] + 2 and r['inner'][2] <= r['inner'][3] + 2, w, f'le contenu déborde de l’écran ({r["inner"]})')
+                ok(r['page'][0] <= r['page'][1] + 2 and r['page'][2] <= r['page'][3] + 1, w, f'défilement de la page ({r["page"]})')
+                ok(r['minfs'] >= 16, w, f'texte trop petit ({r["minfs"]:.1f} px)')
+            seen.add(r['q'])
+            n += 1
+            page.keyboard.press('ArrowRight')
+            page.wait_for_timeout(60)
+        ok(len(seen) == total[nid], where, f'{len(seen)} questions différentes vues sur {total[nid]}')
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(150)
+    print(f'  {size} : QCM au TNI, {n} questions vérifiées (question puis réponse)')
 
 
 def main():
@@ -374,6 +418,8 @@ def main():
             flow_class(page, size, length='moyen')
             flow_class(page, size, mode='qcm')
             prof_check(page, size)
+            if size == 'tni':
+                qcm_tni_all(page, size)  # en dernier : il enregistre « 60 écrans » dans les réglages
             print(f'  {size} : parcours terminés (types vus en Apprendre : {", ".join(sorted(kinds))})')
             ctx.close()
         browser.close()

@@ -8,6 +8,7 @@ import { RECITS, MOTS, REPRISES } from '../public/js/content/textes.js';
 import { GENS, check, makeExercise, makeModel, counts, poolOf } from '../public/js/gen/index.js';
 import { EXTRAITS, EPISODES, QUESTIONS as CQ, OEUVRES } from '../public/js/content/corpus.js';
 import { countWords, BANDS } from '../public/js/lib.js';
+import { createHash } from 'node:crypto';
 import { QCM, buildConcept, buildConceptSet } from '../public/js/content/qcm.js';
 import { NOTIONS, READY } from '../public/js/content/notions.js';
 import { buildGroups, buildSession } from '../public/js/session.js';
@@ -202,7 +203,47 @@ for (const [id, list] of Object.entries(QCM)) {
     const ex = buildConcept(id, i, createRng(i));
     ok(ex.choices.length === 4 && ex.correct.length === 1 && ex.choices[ex.correct[0]] === good, w, 'une seule bonne réponse');
   });
-  ok(list.length >= 10, `QCM ${id}`, 'au moins 10 questions');
+  ok(list.length >= 40, `QCM ${id}`, `au moins 40 questions (${list.length})`);
+}
+{
+  // Les 10 premières questions de chaque chapitre = la version en ligne du 10/12, inchangées et dans le même ordre.
+  const first = Object.fromEntries(Object.entries(QCM).map(([k, v]) => [k, v.slice(0, 10)]));
+  ok(createHash('sha256').update(JSON.stringify(first)).digest('hex') === '3cce83f16ca8e16f7fa87228036b650b3bb038bc53c722643f82e1fc108c714a', 'QCM', 'questions existantes modifiées, déplacées ou supprimées');
+  // Deux textes « identiques » si seuls changent la casse, les espaces, la ponctuation ou l'apostrophe.
+  const same = (t) => strip(t).normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const words = (t) => strip(t).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  const STOP = new Set('le la les l un une des de du d a au aux et ou en dans sur je j me m tu il elle ils elles on se s ce c est qu que qui quoi quel quelle quels quelles pour par avec sans ne pas n plus mot mots y t son sa ses leur cette cet ces'.split(' '));
+  const bag = (t) => new Set(strip(t).toLowerCase().replace(/’/g, "'").normalize('NFD').replace(/\p{Mn}/gu, '').match(/[a-z0-9]+/g)?.filter((w) => !STOP.has(w)) || []);
+  const jac = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n / Math.max(1, a.size + b.size - n); };
+  const all = [];
+  for (const [id, list] of Object.entries(QCM)) list.forEach(([q, good, bad, why], i) => {
+    const w = `QCM ${id}-${String(i + 1).padStart(2, '0')}`;
+    all.push({ w, q, good, bad, isNew: i >= 10, bq: bag(q), bt: bag([q, good, ...bad].join(' ')) });
+    ok(new Set([good, ...bad].map(same)).size === 4, w, 'deux propositions identiques (casse, espaces, ponctuation ou apostrophe mises à part)');
+    if (i < 10) return; // typographie et longueur : vérifiées sur les nouvelles questions
+    for (const t of [q, good, ...bad, why]) {
+      ok(!/'/.test(t), w, `apostrophe droite : ${strip(t)}`);
+      ok(!/[^  ][?!:;]/.test(strip(t).replace(/^[?!:;]/, '')), w, `espace insécable manquante avant ? ! : ; — ${strip(t)}`);
+      ok(!/«[^  ]/.test(t) && !/[^  ]»/.test(t), w, `espace insécable manquante dans les guillemets — ${strip(t)}`);
+    }
+    // Phrases (exemples entre guillemets, propositions rédigées) : majuscule et point final.
+    for (const m of strip(q).matchAll(/« (.+?) »/g)) {
+      if (/^\p{Lu}/u.test(m[1]) && words(m[1]) >= 4) ok(/[.!?…”]$/.test(m[1]), w, `exemple sans point final : ${m[1]}`);
+    }
+    for (const o of [good, ...bad]) {
+      if (/^(Parce|Pour que|Oui|Non|Je |J’|Il |Elle |Ils |Elles |On |C’est|Ce |Cela)/.test(o)) ok(/[.!?…»]$/.test(o), w, `phrase sans point final : ${o}`);
+    }
+    ok(words(q) <= 45, w, `énoncé trop long (${words(q)} mots)`);
+    for (const o of [good, ...bad]) ok(words(o) <= 18, w, `proposition trop longue (${words(o)} mots) : ${o}`);
+  });
+  // Aucune question en double, ni presque identique (même exemple à un mot près, même formulation), dans toute la banque.
+  const seen = new Map();
+  for (const a of all) { const k = same(a.q) + '|' + same(a.good); ok(!seen.has(k), a.w, `question en double avec ${seen.get(k)}`); seen.set(k, a.w); }
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const a = all[i], b = all[j];
+    const st = jac(a.bt, b.bt), sq = jac(a.bq, b.bq);
+    ok(st < 0.65 && !(sq >= 0.8 && Math.min(a.bq.size, b.bq.size) >= 4), a.w, `question trop proche de ${b.w} (${st.toFixed(2)} / ${sq.toFixed(2)})`);
+  }
 }
 ok(buildConceptSet({ ids: Object.keys(QCM), count: 20, rng: createRng(3) }).length === 20, 'QCM', 'série de 20');
 
