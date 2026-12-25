@@ -12,6 +12,7 @@ import { mountClassSetup } from './classroom.js';
 import { buildConceptSet, buildConcept, conceptTotal } from './content/qcm.js';
 import { mountProf } from './prof.js';
 import { HUB, hubSend, hubDoneHtml, hubCatalogue } from './hub.js';
+import { PONT } from './pont-prof.js'; // pont avec « Dans ma classe ! » : inactif hors de ce site
 
 const app = document.getElementById('app');
 // Hauteur réelle de l'en-tête : l'écran d'exercice occupe exactement le reste de la fenêtre.

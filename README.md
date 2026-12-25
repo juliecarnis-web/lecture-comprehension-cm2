@@ -305,3 +305,10 @@ Tout ce qui suit a été rédigé ou décidé par Claude.
 - Notion 1 : les passages discutables sont **réécrits** (voir plus haut) ; il n'y a plus de passage « douteux », toutes les étapes sont demandées. Étapes numérotées 1 à 5, comme sur la slide.
 - Notion 2 : niveau 3 = réemployer le mot dans une autre phrase.
 - Notion 3 : dans « clique sur tous les mots », **tout le groupe est exigé** (« Le vieil homme », « la jeune pilote ») ; les possessifs hors groupe (son atelier) restent acceptés sans être exigés. « Tu » et « J' » des dialogues comptent.
+
+## Pont avec « Dans ma classe ! »
+Trois changements seulement : `public/js/pont-prof.js` (commun à toutes les applis), `public/js/pont-appli.js` (propre à cette appli) et une ligne d'import dans `public/js/app.js`.
+Le pont est inactif quand l'appli est ouverte normalement. Il n'obéit qu'à l'adresse écrite dans `ORIGINES` (`pont-prof.js`), et ne donne les exercices qu'avec le mot de passe de l'espace enseignant, qui n'est enregistré nulle part.
+La fiche (PDF, modelage) et la projection d'un exercice sont celles de l'appli : le pont utilise ses boutons « Préparer le PDF » et « Projeter au TNI » (`#pprint`, `#pplay`) et la classe `.xex`. Garder ces noms si `prof.js` change.
+Dans « Dans ma classe ! » seulement, « En classe » présente le document à gauche et les questions en grand à droite.
+Tests : `node tests/pont.mjs`.
