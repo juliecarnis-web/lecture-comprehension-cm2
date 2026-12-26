@@ -21,7 +21,7 @@ const pos = (r, L) => r.ordre.indexOf(L);
 const flow = (r) => [...r.ordre].join(' → ');
 
 function base(r, level, kind) {
-  return { notion: '01', level, tkey: r.id, src: credit(r), viz: [], kind, words: countWords(Object.values(r.passages)) };
+  return { notion: '0', level, tkey: r.id, src: credit(r), viz: [], kind, words: countWords(Object.values(r.passages)) };
 }
 
 // ───── Niveau 1 : l'étape d'un passage
@@ -29,7 +29,7 @@ function etape(r, L, rng) {
   const e = r.etapes[L], E = ETAPES[e];
   const choices = ORDER.map((k, i) => `${i + 1}. ${ETAPES[k].nom}`);
   return {
-    ...base(r, 1, 'choice'), key: `01|etape|${r.id}|${L}`, letter: L, words: countWords(r.passages[L]), noShuffle: true,
+    ...base(r, 1, 'choice'), key: `0|etape|${r.id}|${L}`, letter: L, words: countWords(r.passages[L]), noShuffle: true,
     instr: 'Lis le passage. À quelle étape du schéma narratif correspond-il ?',
     texte: passagesHtml(r, L), textFull: passagesHtml(r),
     q: `À quelle étape correspond le passage ${L} ?`, qPlain: `${r.titre} — passage ${L} : quelle étape ?`,
@@ -52,7 +52,7 @@ function apres(r, i, rng) {
   const others = [...'ABCDE'].filter((x) => x !== L);
   const choices = others.map((x) => `Passage ${x}`);
   return {
-    ...base(r, 2, 'choice'), key: `01|apres|${r.id}|${L}`, noLetters: true, noShuffle: true,
+    ...base(r, 2, 'choice'), key: `0|apres|${r.id}|${L}`, noLetters: true, noShuffle: true,
     instr: 'Lis toute l’histoire. Retrouve l’ordre des passages.',
     texte: passagesHtml(r),
     q: `Quel passage vient juste après le passage ${L} ?`, qPlain: `${r.titre} : quel passage après ${L} ?`,
@@ -74,7 +74,7 @@ function bout(r, which, rng) {
   const choices = [...'ABCDE'].map((x) => `Passage ${x}`);
   const e = which === 'debut' ? 'si' : which === 'fin' ? 'sf' : 'ep';
   return {
-    ...base(r, 2, 'choice'), key: `01|${which}|${r.id}`, noLetters: true, noShuffle: true,
+    ...base(r, 2, 'choice'), key: `0|${which}|${r.id}`, noLetters: true, noShuffle: true,
     instr: 'Lis toute l’histoire. Les passages ont été mélangés.',
     texte: passagesHtml(r),
     q: `Quel passage raconte ${label} ?`, qPlain: `${r.titre} : ${label} ?`,
@@ -93,7 +93,7 @@ function bout(r, which, rng) {
 // ───── Niveau 3 : tout l'ordre
 function ordre(r) {
   return {
-    ...base(r, 3, 'order'), key: `01|ordre|${r.id}`,
+    ...base(r, 3, 'order'), key: `0|ordre|${r.id}`,
     instr: 'Remets les passages dans l’ordre de l’histoire.',
     texte: passagesHtml(r),
     q: 'Clique sur les lettres dans l’ordre de l’histoire.', qPlain: `${r.titre} : remets les passages dans l’ordre.`,
@@ -122,7 +122,7 @@ export function all() {
     if (ep && !r.doute.includes(ep)) out.push(bout(r, 'ep', rng));
     out.push(ordre(r));
   }
-  return [...out, ...corpusFor('01')];
+  return [...out, ...corpusFor('0')];
 }
 /** Exemple guidé : l'histoire de la slide (Léo, Emma et le ballon). */
 export function model() {

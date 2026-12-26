@@ -12,12 +12,12 @@ export function pickerHtml(selected, kind = 'proc') {
   return `<div class="picker" role="group" aria-label="Notions">${NOTIONS.map((n) => {
     if (!available(n.id, kind)) return `<button type="button" class="ncard soon" disabled aria-disabled="true">
       <span class="nnum" aria-hidden="true">${n.n}</span>
-      <span class="ntitle"><span class="sr-only">Notion ${n.n} : </span>${n.short}</span>
+      <span class="ntitle"><span class="sr-only">Chapitre ${n.n} : </span>${n.short}</span>
       <span class="soon-tag">Bientôt</span></button>`;
     const st = store.status(n.id, kind);
     return `<button type="button" class="ncard" data-id="${n.id}" aria-pressed="${selected.has(n.id)}">
       <span class="nnum" aria-hidden="true">${n.n}</span>
-      <span class="ntitle"><span class="sr-only">Notion ${n.n} : </span>${n.short}</span>
+      <span class="ntitle"><span class="sr-only">Chapitre ${n.n} : </span>${n.short}</span>
       <span class="nstate ${st.cls}">${st.label}</span></button>`;
   }).join('')}</div>`;
 }

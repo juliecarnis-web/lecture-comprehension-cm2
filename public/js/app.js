@@ -1,5 +1,5 @@
 // Lecture-compréhension CM2 — routeur et écrans : Accueil, Apprendre, Réviser, S'entraîner.
-import { NOTIONS, byId } from './content/notions.js';
+import { NOTIONS, byId, codeDe } from './content/notions.js';
 import { RECITS, MOTS, REPRISES, SOURCES } from './content/textes.js';
 import { makeModel, makeSet, makeExercise, counts } from './gen/index.js';
 import { renderVizList } from './viz.js';
@@ -33,7 +33,7 @@ function params() {
   const q = location.hash.split('?')[1] || '';
   return new URLSearchParams(q);
 }
-const idsFromParams = (p) => new Set((p.get('n') || '').split(',').filter((id) => byId[id]));
+const idsFromParams = (p) => new Set((p.get('n') || '').split(',').map(codeDe).filter((id) => byId[id])); // codeDe : anciennes adresses (n=01…)
 
 // ───────────────────────────── Accueil ─────────────────────────────
 const SRC_LIST = [...RECITS, ...MOTS, ...REPRISES];

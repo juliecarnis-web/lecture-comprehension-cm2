@@ -14,13 +14,13 @@ export function wordAt(m) {
   }
   throw new Error(`${m.id} : le mot « ${m.mot} » n'est pas dans le texte`);
 }
-const base = (m, level, kind) => ({ notion: '02', level, tkey: m.id, src: credit(m), viz: [], kind, words: countWords(m.phrases) });
+const base = (m, level, kind) => ({ notion: '1', level, tkey: m.id, src: credit(m), viz: [], kind, words: countWords(m.phrases) });
 const W = (m) => `<b>${esc(m.mot)}</b>`;
 
 function sens(m, rng) {
   const at = wordAt(m);
   return {
-    ...base(m, 1, 'choice'), key: `02|sens|${m.id}`,
+    ...base(m, 1, 'choice'), key: `1|sens|${m.id}`,
     instr: 'Lis le texte. Aide-toi des indices pour comprendre le mot en gras.',
     texte: textHtml(m, { bold: [at] }),
     q: `Que signifie le mot ${quote(m.mot)} ?`, qPlain: `${m.titre} : que signifie « ${m.mot} » ?`,
@@ -47,7 +47,7 @@ function preuve(m) {
   const toks = m.phrases.map((p, s) => ({ w: p, word: true, sp: s > 0, s }));
   const best = m.indices[0];
   return {
-    ...base(m, 2, 'pick'), key: `02|preuve|${m.id}`, long: true, sentences: true,
+    ...base(m, 2, 'pick'), key: `1|preuve|${m.id}`, long: true, sentences: true,
     instr: `Clique sur la phrase qui t’aide le plus à comprendre le mot ${quote(m.mot)}.`,
     texte: textHtml(m, { bold: [at] }), textInPick: true,
     q: '', qPlain: `${m.titre} : quelle phrase aide à comprendre « ${m.mot} » ?`,
@@ -61,7 +61,7 @@ function preuve(m) {
 function emploi(m, rng) {
   const [good, ...bad] = m.emploi;
   return {
-    ...base(m, 3, 'choice'), key: `02|emploi|${m.id}`,
+    ...base(m, 3, 'choice'), key: `1|emploi|${m.id}`,
     instr: `Tu as compris le mot ${quote(m.mot)} : ${esc(m.sens)}.`,
     texte: '', q: `Dans quelle phrase le mot ${quote(m.mot)} est-il bien employé ?`, qPlain: `« ${m.mot} » : quelle phrase l’emploie bien ?`,
     ...mix(rng, good, bad), stack: true, choiceMsgs: null,
@@ -79,7 +79,7 @@ function emploi(m, rng) {
 export function all() {
   const rng = createRng(2), out = [];
   for (const m of MOTS) out.push(sens(m, rng), preuve(m), emploi(m, rng));
-  return [...out, ...corpusFor('02')];
+  return [...out, ...corpusFor('1')];
 }
 /** Exemple guidé : la slide (Emma et les rafales). */
 export function model() {

@@ -4,8 +4,8 @@ import { NOTIONS } from './content/notions.js';
 import * as store from './store.js';
 import { unlock } from './coffre.js';
 
-/** Chapitre d'un exercice, avec le même numéro que dans la liste des notions (chapitre 0 du manuel = notion 1). */
-const chapitreDe = (n) => String(Number(n[0]) + 1).padStart(2, '0');
+/** Chapitre d'un exercice : le premier chiffre de son numéro (exercice 34 → chapitre 3), comme dans le manuel. */
+const chapitreDe = (n) => String(n[0]);
 export const APPLI = {
   id: 'comprehension',
   store,

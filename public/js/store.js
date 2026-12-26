@@ -5,7 +5,20 @@ const KEY = 'cm2-comprehension-v1'; // propre à cette application (orthographe,
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 }
-let data = load();
+let data = migrer(load());
+
+/** Décembre 2026 : les chapitres passent des codes 01 à 08 aux codes 0 à 7 (ceux du manuel).
+ *  La progression et les choix enregistrés avant le changement sont convertis une fois, au premier lancement. */
+function migrer(d) {
+  if (d.v >= 2) return d;
+  const neuf = (c) => (/^0[1-8]$/.test(c) ? String(Number(c) - 1) : c);
+  if (d.notions) d.notions = Object.fromEntries(Object.entries(d.notions).map(([k, v]) => [neuf(k), v]));
+  for (const k of ['learnSel', 'reviseSel', 'trainSel']) if (Array.isArray(d.prefs?.[k])) d.prefs[k] = d.prefs[k].map(neuf);
+  if (Array.isArray(d.prefs?.classCfg?.ids)) d.prefs.classCfg.ids = d.prefs.classCfg.ids.map(neuf);
+  d.v = 2;
+  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* navigation privée */ }
+  return d;
+}
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* navigation privée : on continue sans sauvegarde */ }
 }
@@ -72,4 +85,4 @@ export function setPref(key, value) {
   save();
 }
 
-export function resetAll() { data = {}; save(); }
+export function resetAll() { data = { v: 2 }; save(); }

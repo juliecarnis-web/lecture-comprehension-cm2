@@ -8,7 +8,7 @@ import { corpusFor } from './corpus.js';
 import { textHtml, credit, mix, locate, quote, textTokens, tokensIn } from './common.js';
 
 const byId = Object.fromEntries(REPRISES.map((r) => [r.id, r]));
-const base = (r, level, kind) => ({ notion: '03', level, tkey: r.id, src: credit(r), viz: [], kind, words: countWords(r.phrases) });
+const base = (r, level, kind) => ({ notion: '2', level, tkey: r.id, src: credit(r), viz: [], kind, words: countWords(r.phrases) });
 const GENRE = { m: 'masculin singulier', f: 'féminin singulier', p: 'pluriel' };
 const PRO = {
   il: 'm', Il: 'm', elle: 'f', lui: 'mf', le: 'm', la: 'f', "l'": 'mf', les: 'p', Ils: 'p', ils: 'p', Tu: 'dial', "J'": 'dial',
@@ -32,7 +32,7 @@ function qui(r, p, x, rng) {
   const z = locate(r, x.s, x.t, x.o || 0), n = named(p), pro = x.k === 'pro';
   const bad = others(r, p, rng);
   return {
-    ...base(r, pro ? 2 : 1, 'choice'), key: `03|qui|${r.id}|${x.s}|${x.t}|${x.o || 0}`,
+    ...base(r, pro ? 2 : 1, 'choice'), key: `2|qui|${r.id}|${x.s}|${x.t}|${x.o || 0}`,
     instr: 'Lis le texte. Qui est désigné par les mots surlignés ?',
     texte: textHtml(r, { marks: [z] }), marks: [z], retext: (marks) => textHtml(r, { marks }),
     q: `Qui est désigné par ${quote(x.t)} (phrase ${x.s + 1}) ?`, qPlain: `${r.titre} : qui est « ${x.t} » (phrase ${x.s + 1}) ?`,
@@ -61,7 +61,7 @@ function tous(r, p) {
   const opt = [...new Set(optional)].filter((k) => !correct.includes(k));
   const list = p.m.map((x) => quote(x.t)).join(', ');
   return {
-    ...base(r, 3, 'pick'), key: `03|tous|${r.id}|${p.nom}`, long: true,
+    ...base(r, 3, 'pick'), key: `2|tous|${r.id}|${p.nom}`, long: true,
     instr: `Clique sur tous les mots qui désignent ${esc(p.nom)} : ${p.m.length} noms, groupes de mots ou pronoms. Pour un groupe, clique sur chacun de ses mots.`,
     texte: '', textFull: textHtml(r), retext: (marks) => textHtml(r, { marks }), q: '', qPlain: `${r.titre} : les mots qui désignent ${p.nom}`,
     pick: { mode: 'reprise', toks, correct: [...new Set(correct)].sort((a, b) => a - b), optional: opt, bold: [], ecran: [], what, who: p.nom, groups: p.m.length },
@@ -85,7 +85,7 @@ export function all() {
       if (p.m.length >= 3) out.push(tous(r, p));
     }
   }
-  return [...out, ...corpusFor('03')];
+  return [...out, ...corpusFor('2')];
 }
 /** Exemple guidé : la slide (Yanis et son grand-père). */
 export function model() {

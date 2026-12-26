@@ -46,6 +46,15 @@ Exercices différents (niveau 1 / 2 / 3) :
 
 Quand un niveau n’existe pas dans la longueur choisie, l’appli propose le niveau le plus proche dans cette longueur. Au TNI, avec plusieurs niveaux côte à côte, l’appli choisit le texte qui a des questions pour le plus de niveaux ; un niveau sans question sur ce texte est sauté.
 
+## Numérotation des chapitres
+
+Depuis décembre 2026, l’appli numérote les chapitres **comme le manuel : de 0 à 7** (0 · Schéma narratif … 7 · DRAS), partout : appli des élèves, TNI, Espace enseignant, et listes envoyées à « Je révise, je mémorise » et à « Dans ma classe ! ». Le code d’un chapitre est son numéro (`id` de `content/notions.js` = `'0'` à `'7'`) ; les exercices du chapitre 3 sont les n° 30 à 39.
+- **Anciens codes** (`01` à `08`) : toujours reconnus dans les adresses (`#classe?n=04` ouvre le chapitre 3), grâce à `ANCIENS` / `codeDe` dans `content/notions.js`. Les deux séries ne se recouvrent pas, donc aucune adresse ne peut ouvrir le mauvais chapitre.
+- **Progression des élèves** : convertie automatiquement au premier lancement (`migrer` dans `store.js`), sans rien perdre.
+- **Menus déjà enregistrés dans « Dans ma classe ! »** avec des exercices de Compréhension : affichés « Introuvable dans l’appli : à remplacer », à choisir de nouveau une fois.
+- Les images des slides (`assets/slides/n01-1.jpg`…) et les fichiers `gen/n01.js` … `n08.js` gardent leurs noms d’origine : n01 = chapitre 0, … n08 = chapitre 7.
+- Dans les sections plus anciennes de ce README (contenus, cas litigieux, journal), « notion N » désigne l’ancienne numérotation, c’est-à-dire le **chapitre N − 1**.
+
 ## Déployer (GitHub + Vercel)
 
 1. Créez un dépôt GitHub (par exemple `comprehension-cm2`) et envoyez-y le contenu de ce dossier :
@@ -75,7 +84,7 @@ Lien discret « 🔒 Espace enseignant » en bas de chaque page (adresse : `#pro
 
 Au TNI, la taille du texte s’ajuste pour que tout tienne sans défilement, correction comprise (vérifié pour chaque exercice en 1920 × 1080). Le texte ne descend jamais sous 16 px : sur un petit écran, la colonne des questions s’élargit, puis défile.
 
-Numérotation : le manuel compte les chapitres de 0 à 7, l’appli compte les notions de 1 à 8 (chapitre 0 = notion 1… chapitre 7 = notion 8).
+Numérotation : l’appli compte les chapitres de 0 à 7, comme le manuel (voir « Numérotation des chapitres »).
 
 ### Protection : comment ça marche
 

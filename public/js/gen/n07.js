@@ -17,7 +17,7 @@ const HINT = { 1: 'Regarde bien chaque partie de l’image : au premier plan, au
 
 function question(im, [level, q, ok, bad, indice], i, rng) {
   return {
-    notion: '07', level, kind: 'choice', key: `07|${im.id}|${i}`, tkey: im.id, words: 0, anyLen: true, image: true,
+    notion: '6', level, kind: 'choice', key: `6|${im.id}|${i}`, tkey: im.id, words: 0, anyLen: true, image: true,
     instr: 'Observe l’image, puis réponds.', texte: figure(im), src: credit(im), viz: [],
     q: esc(q), qPlain: `${im.titre} : ${q}`,
     ...mix(rng, ok, bad), stack: true, choiceMsgs: null, answerHtml: esc(ok), hint: HINT[level],

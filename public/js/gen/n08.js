@@ -15,7 +15,7 @@ const srcOf = (s) => (s === 'slide' ? 'Exemple de la slide de méthode' : s ? `D
 
 function action([a, av, ap, s], i) {
   return {
-    notion: '08', level: 1, kind: 'choice', key: `08|act|${i}`, tkey: `p${i}`, words: countWords([av, ap]),
+    notion: '7', level: 1, kind: 'choice', key: `7|act|${i}`, tkey: `p${i}`, words: countWords([av, ap]),
     instr: 'Compare les deux phrases.', texte: pairHtml(av, ap), src: srcOf(s), viz: [],
     q: 'Quelle action du DRAS a-t-on utilisée ?', qPlain: `« ${av} » → « ${ap} » : quelle action du DRAS ?`,
     choices: LETTERS.map((L) => `<b class="dl d${L}">${L}</b> ${ACT[L][0]}`), correct: [LETTERS.indexOf(a)], noShuffle: true, noLetters: true, choiceMsgs: null,
@@ -25,11 +25,11 @@ function action([a, av, ap, s], i) {
   };
 }
 
-const base = (t, level) => ({ notion: '08', level, kind: 'choice', tkey: `c${t.id}`, words: countWords(t.phrases), texte: textHtml({ ...t }), src: `${esc(t.titre)} · Cahier de compréhension de la classe, exercice ${t.id}`, viz: [] });
+const base = (t, level) => ({ notion: '7', level, kind: 'choice', tkey: `c${t.id}`, words: countWords(t.phrases), texte: textHtml({ ...t }), src: `${esc(t.titre)} · Cahier de compréhension de la classe, exercice ${t.id}`, viz: [] });
 
 function n2(t, [a, q, ok, bad, expl], i, rng) {
   return {
-    ...base(t, a === 'S' ? 1 : 2), key: `08|n2|${t.id}|${i}`,
+    ...base(t, a === 'S' ? 1 : 2), key: `7|n2|${t.id}|${i}`,
     instr: 'Lis le texte. Repère ce que tu peux améliorer.',
     q: esc(q), qPlain: `${t.titre} : ${q}`,
     ...mix(rng, ok, bad), stack: true, choiceMsgs: null, answerHtml: esc(ok),
@@ -40,7 +40,7 @@ function n2(t, [a, q, ok, bad, expl], i, rng) {
 
 function n3(t, [ok, bad, expl], rng) {
   return {
-    ...base(t, 3), key: `08|n3|${t.id}`,
+    ...base(t, 3), key: `7|n3|${t.id}`,
     instr: 'Lis le texte. Choisis la meilleure version révisée.',
     q: 'Quelle version garde le même sens et évite les répétitions ?', qPlain: `${t.titre} : la meilleure version révisée`,
     ...mix(rng, ok, bad), stack: true, choiceMsgs: null, answerHtml: esc(ok),
@@ -55,7 +55,7 @@ export function all() {
     t.n2.forEach((x, i) => out.push(n2(t, x, i, rng)));
     if (t.n3) out.push(n3(t, t.n3, rng));
   }
-  return [...out, ...corpusFor('08')];
+  return [...out, ...corpusFor('7')];
 }
 
 /** Exemple guidé : la slide « Remplacer ». */

@@ -4,16 +4,17 @@
 // « Je retiens » : rédigé à partir des slides — À VALIDER.
 // Une notion sans contenu est affichée « Bientôt » (ready: false).
 
-// Progression de la classe (1 à 8).
+// Progression de la classe : les chapitres du manuel, numérotés de 0 à 7 (code = numéro affiché).
+// Les images des slides et les fichiers gen/n01.js… gardent leurs noms d'origine (n01 = chapitre 0, … n08 = chapitre 7).
 const PROG = [
-  ['01', 'Je comprends le schéma narratif', 'Schéma narratif'],
-  ['02', 'La stratégie de l’archéologue : je comprends un mot inconnu', 'Stratégie de l’archéologue'],
-  ['03', 'La stratégie du détective : je trouve de qui on parle', 'Stratégie du détective'],
-  ['04', 'La stratégie de l’architecte : je relie les événements', 'Stratégie de l’architecte'],
-  ['05', 'La stratégie du maçon : j’assemble les informations', 'Stratégie du maçon'],
-  ['06', 'La stratégie du cinéaste : je fais le film de l’histoire', 'Stratégie du cinéaste'],
-  ['07', 'Je comprends des images', 'Comprendre des images'],
-  ['08', 'J’écris avec le DRAS', 'DRAS'],
+  ['0', 'Je comprends le schéma narratif', 'Schéma narratif'],
+  ['1', 'La stratégie de l’archéologue : je comprends un mot inconnu', 'Stratégie de l’archéologue'],
+  ['2', 'La stratégie du détective : je trouve de qui on parle', 'Stratégie du détective'],
+  ['3', 'La stratégie de l’architecte : je relie les événements', 'Stratégie de l’architecte'],
+  ['4', 'La stratégie du maçon : j’assemble les informations', 'Stratégie du maçon'],
+  ['5', 'La stratégie du cinéaste : je fais le film de l’histoire', 'Stratégie du cinéaste'],
+  ['6', 'Je comprends des images', 'Comprendre des images'],
+  ['7', 'J’écris avec le DRAS', 'DRAS'],
 ];
 
 const slide = (id, k, alt) => ({ t: 'html', html: `<figure class="slide"><img src="assets/slides/${id}-${k}.jpg" alt="${alt}" loading="lazy" width="880" height="587"></figure>` });
@@ -27,7 +28,7 @@ const SCHEMA = `<ol class="schema" aria-label="Les 5 étapes du schéma narratif
 
 const CONTENT = {
   // ───────────────────────── 1
-  '01': {
+  '0': {
     retiens: {
       points: [
         `Une histoire est composée de <b>5 grandes étapes</b> qui se déroulent toujours dans le même ordre : c’est le <b>schéma narratif</b>.`,
@@ -51,7 +52,7 @@ const CONTENT = {
     ],
   },
   // ───────────────────────── 2
-  '02': {
+  '1': {
     retiens: {
       points: [
         `Quand je rencontre un <b>mot que je ne connais pas</b>, je fais comme un archéologue : je cherche des <b>indices dans le texte</b> pour découvrir son sens.`,
@@ -74,7 +75,7 @@ const CONTENT = {
     ],
   },
   // ───────────────────────── 3
-  '03': {
+  '2': {
     retiens: {
       points: [
         `Pour ne pas répéter le nom d’un personnage, l’auteur le <b>remplace</b> par d’autres mots : ce sont des <b>reprises</b>.`,
@@ -97,7 +98,7 @@ const CONTENT = {
     ],
   },
   // ───────────────────────── 4
-  '04': {
+  '3': {
     retiens: {
       points: [
         `Quand je lis, je fais comme un architecte : <b>je construis les liens entre les événements</b> pour comprendre l’histoire.`,
@@ -120,7 +121,7 @@ const CONTENT = {
     ],
   },
   // ───────────────────────── 5
-  '05': {
+  '4': {
     retiens: {
       points: [
         `Quand je lis, je fais comme un maçon : <b>j’assemble toutes les informations importantes</b> pour bien comprendre l’histoire.`,
@@ -143,7 +144,7 @@ const CONTENT = {
     ],
   },
   // ───────────────────────── 6
-  '06': {
+  '5': {
     retiens: {
       points: [
         `Quand je lis un texte, je fais comme un cinéaste : <b>je fais le film de l’histoire dans ma tête</b>.`,
@@ -166,7 +167,7 @@ const CONTENT = {
     ],
   },
   // ───────────────────────── 7
-  '07': {
+  '6': {
     retiens: {
       points: [
         `Pour comprendre une image, <b>j’observe, je cherche des indices et je me pose des questions</b>.`,
@@ -189,7 +190,7 @@ const CONTENT = {
     ],
   },
   // ───────────────────────── 8
-  '08': {
+  '7': {
     retiens: {
       points: [
         `Pour améliorer mes phrases, j’utilise le <b>DRAS</b> : <b>D</b>éplacer, <b>R</b>emplacer, <b>A</b>jouter, <b>S</b>upprimer.`,
@@ -214,5 +215,9 @@ const CONTENT = {
 };
 
 export const NOTIONS = PROG.map(([id, title, short]) => ({ id, n: Number(id), title, short, ready: !!CONTENT[id], ...CONTENT[id] }));
+/** Anciens codes (01 à 08, jusqu'en décembre 2026) → codes actuels (0 à 7). Les deux séries ne se recouvrent pas :
+ *  un lien de séance ou une adresse d'avant le changement ouvre toujours le bon chapitre. */
+export const ANCIENS = Object.fromEntries(PROG.map(([id]) => [String(Number(id) + 1).padStart(2, '0'), id]));
+export const codeDe = (c) => ANCIENS[c] ?? c;
 export const READY = NOTIONS.filter((n) => n.ready);
 export const byId = Object.fromEntries(NOTIONS.map((n) => [n.id, n]));

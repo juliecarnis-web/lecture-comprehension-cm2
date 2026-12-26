@@ -8,12 +8,12 @@ import { textHtml, mix } from './common.js';
 import { corpusFor } from './corpus.js';
 
 const src = (t, n) => `${esc(t.titre)} · Cahier de compréhension de la classe, exercice ${t.id}${n ? ` (texte et illustration ${n})` : ''}`;
-const base = (t, level, kind, n) => ({ notion: '06', level, tkey: `c${t.id}`, src: src(t, n), viz: [], kind, words: countWords(t.phrases), texte: textHtml(t) });
+const base = (t, level, kind, n) => ({ notion: '5', level, tkey: `c${t.id}`, src: src(t, n), viz: [], kind, words: countWords(t.phrases), texte: textHtml(t) });
 export const ill = (t, n, cls = 'illu') => `<img class="${cls}" src="${imgSrc(`c${t.id}-${n}`)}" alt="Illustration ${n}" width="360" height="480">`;
 
 function repere(t, [q, ok, bad], i, rng) {
   return {
-    ...base(t, 1, 'choice'), key: `06|rep|${t.id}|${i}`,
+    ...base(t, 1, 'choice'), key: `5|rep|${t.id}|${i}`,
     instr: 'Lis le texte et fais le film dans ta tête.',
     q: esc(q), qPlain: `${t.titre} : ${q}`,
     ...mix(rng, ok, bad), stack: true, choiceMsgs: null, answerHtml: esc(ok),
@@ -30,7 +30,7 @@ function repere(t, [q, ok, bad], i, rng) {
 function laBonne(t) {
   const why = Object.entries(t.dfx).map(([n, d]) => `Illustration ${n} : ${esc(d[1])}`);
   return {
-    ...base(t, 2, 'choice'), key: `06|ill|${t.id}`,
+    ...base(t, 2, 'choice'), key: `5|ill|${t.id}`,
     instr: 'Lis le texte et fais le film dans ta tête.',
     q: 'Quelle illustration correspond le mieux au texte ?', qPlain: `${t.titre} : quelle illustration correspond le mieux au texte ?`,
     choices: [1, 2, 3, 4].map((n) => `<span class="sr-only">Illustration ${n}</span>${ill(t, n)}`), correct: [t.best - 1],
@@ -48,7 +48,7 @@ function laBonne(t) {
 
 function defaut(t, n, [okEl, expl, others], rng) {
   return {
-    ...base(t, 3, 'choice', n), key: `06|def|${t.id}|${n}`,
+    ...base(t, 3, 'choice', n), key: `5|def|${t.id}|${n}`,
     instr: `Lis le texte, puis observe l’illustration ${n}.`,
     q: `${ill(t, n, 'illu one')}<span class="qline2">Quel élément de l’illustration ${n} ne correspond pas au texte ?</span>`,
     qPlain: `${t.titre} : quel élément de l’illustration ${n} ne correspond pas au texte ?`,
@@ -70,7 +70,7 @@ export function all() {
     if (t.best) out.push(laBonne(t));
     for (const [n, d] of Object.entries(t.dfx)) out.push(defaut(t, Number(n), d, rng));
   }
-  return [...out, ...corpusFor('06')];
+  return [...out, ...corpusFor('5')];
 }
 
 /** Exemple guidé : la slide (Tom dans le jardin). */

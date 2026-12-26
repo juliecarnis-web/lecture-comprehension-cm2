@@ -18,6 +18,6 @@ t(typeof APPLI.ouvrir.apprendre.adresse(C[0][0]) === 'string' && typeof APPLI.ou
 const prof = lire('public/js/prof.js');
 t(['id="pplay"', 'id="pprint"', 'profCfg', 'class="xex'].every((x) => prof.includes(x)), 'les boutons « Projeter » et « Préparer le PDF » utilisés par le pont existent');
 const L = APPLI.exercices({ CHAPITRES: {}, EXERCICES: [{ n: '00', items: [{ P: { champs: [] } }] }] });
-t(L.length === 1 && L[0].chapitre === '01' && C.some(([id]) => id === L[0].chapitre) && typeof L[0].titre === 'string', 'exercice rangé dans le bon chapitre');
+t(L.length === 1 && L[0].chapitre === '0' && C.some(([id]) => id === L[0].chapitre) && typeof L[0].titre === 'string', 'exercice rangé dans le bon chapitre');
 t(APPLI.ouvrir.classe.prefs.length > 0 && typeof APPLI.store.setPref === 'function' && /function simple\(/.test(code) && /simple\(reglages\.prefs/.test(code), '« En classe » : réglages contrôlés avant d’être appliqués');
 console.log(`${ko ? '' : '✓ '}${ok} contrôles, ${ko} échec(s).`); process.exit(ko ? 1 : 0);

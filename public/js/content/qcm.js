@@ -7,7 +7,7 @@
 import { shuffle } from '../lib.js';
 
 export const QCM = {
-  '01': [
+  '0': [
     ['Combien d’étapes compte le schéma narratif ?', '5', ['3', '4', '6'], 'Situation initiale, élément perturbateur, péripéties, résolution, situation finale : <b>5 étapes</b>, toujours dans le même ordre.'],
     ['La situation initiale présente…', 'les personnages, le lieu et le début de l’histoire', ['le problème qui vient tout changer', 'la façon dont le problème est résolu', 'la fin de l’histoire'], 'Situation initiale : <b>qui ? où ? que font-ils ?</b>'],
     ['L’élément perturbateur, c’est…', 'un problème qui vient troubler la situation', ['la présentation des personnages', 'les actions pour trouver une solution', 'la fin de l’histoire'], 'Élément perturbateur : <b>quel est le problème ?</b>'],
@@ -49,7 +49,7 @@ export const QCM = {
     ['En général, on découvre les personnages et le lieu…', 'dans la situation initiale', ['dans la résolution', 'dans la situation finale', 'dans les péripéties'], 'Situation initiale : <b>on présente les personnages, le lieu et le début de l’histoire</b>.'],
     ['Une « étape » du schéma narratif, c’est…', 'une grande partie de l’histoire', ['un mot difficile du texte', 'le nom d’un personnage', 'une phrase du titre'], 'Une histoire est composée de <b>5 grandes étapes</b>.'],
   ],
-  '02': [
+  '1': [
     ['Quand je rencontre un mot inconnu, je fais comme un archéologue : je…', 'cherche des indices dans le texte', ['saute le mot et je continue', 'invente un sens au hasard', 'arrête de lire'], 'L’archéologue <b>cherche des indices</b> dans le texte pour découvrir le sens du mot.'],
     ['Où se trouvent les indices ?', 'dans les mots qui entourent le mot inconnu', ['seulement dans le titre', 'dans le nombre de lettres du mot', 'dans la première lettre du mot'], 'Les indices sont <b>autour du mot</b> : dans la phrase, avant et après.'],
     ['Quelles informations peuvent m’aider ?', 'la situation, les explications et les exemples du texte', ['la longueur du mot', 'la couleur de la page', 'le nombre de pages du livre'], 'Je cherche <b>la situation</b>, <b>les explications</b> et <b>les exemples</b>.'],
@@ -91,7 +91,7 @@ export const QCM = {
     ['La « situation » qui aide à comprendre un mot, c’est…', 'ce qui se passe, où et avec qui', ['la page où se trouve le mot', 'le nom de l’auteur du texte', 'la longueur du texte'], 'Je cherche les <b>informations sur la situation</b> : ce qui se passe, où, avec qui.'],
     ['Dans la leçon, « le sens d’un mot », c’est…', 'ce que le mot veut dire', ['la façon de prononcer le mot', 'la direction où l’on va', 'le nombre de syllabes du mot'], 'Ici, <b>le sens</b> = <b>ce que le mot veut dire</b>, pas une direction.'],
   ],
-  '03': [
+  '2': [
     ['Quand je lis comme un détective, je cherche…', 'de qui on parle', ['le sens d’un mot inconnu', 'l’ordre des événements', 'la fin de l’histoire'], 'Le détective cherche les indices pour <b>trouver de qui on parle</b>.'],
     ['Pour ne pas répéter le nom d’un personnage, l’auteur le remplace par…', 'un pronom ou un autre groupe nominal', ['un verbe', 'un signe de ponctuation', 'un adverbe de temps'], 'Ce sont des <b>reprises</b> : <i>Yanis → il → le garçon</i>.'],
     ['« Yanis se promène avec son grand-père. Le vieil homme l’emmène au parc. » « Le vieil homme » désigne…', 'le grand-père', ['Yanis', 'un passant du parc', 'le père de Yanis'], '« vieil homme » = un homme âgé : c’est <b>le grand-père</b>.'],
@@ -133,7 +133,7 @@ export const QCM = {
     ['Pourquoi le détective rassemble-t-il plusieurs indices ?', 'parce qu’un seul indice peut tromper', ['pour que sa réponse soit plus longue', 'parce qu’il faut toujours trois indices', 'pour ne pas lire la fin'], 'Je <b>rassemble les indices</b> : âge, métier, liens, genre et nombre.'],
     ['« Léo et Max jouent aux billes. Le plus petit gagne toutes les parties. » Peut-on savoir qui est « le plus petit » ?', 'Non : le texte ne dit rien de leur taille.', ['Oui : c’est Léo, nommé en premier.', 'Oui : c’est Max, nommé en dernier.', 'Oui : c’est celui qui gagne toujours.'], 'Sans indice, on ne peut pas savoir : <b>la place du nom ne suffit pas</b>.'],
   ],
-  '04': [
+  '3': [
     ['Quand je lis comme un architecte, je…', 'construis les liens entre les événements', ['cherche le sens d’un mot inconnu', 'cherche de qui on parle', 'imagine le film de l’histoire'], 'L’architecte <b>construit les liens entre les événements</b>.'],
     ['La cause, c’est…', 'ce qui explique pourquoi cela arrive', ['ce qui arrive ensuite', 'l’ordre des événements', 'la fin de l’histoire'], 'La cause répond à la question <b>pourquoi ?</b>'],
     ['La conséquence, c’est…', 'ce qui arrive à cause de cela', ['ce qui explique pourquoi cela arrive', 'le début de l’histoire', 'le nom du personnage'], 'La conséquence répond à : <b>qu’est-ce qui arrive à cause de cela ?</b>'],
@@ -175,7 +175,7 @@ export const QCM = {
     ['« Lina a perdu sa clé, alors elle ne peut pas entrer. » « elle ne peut pas entrer » est…', 'la conséquence', ['la cause', 'la chronologie', 'le mot indice'], '« alors » annonce <b>la conséquence</b> de la clé perdue.'],
     ['« Le soleil brille fort. Les glaçons fondent dans le verre. » Quelle question m’aide à relier ces phrases ?', 'Qu’est-ce qui arrive à cause du soleil ?', ['Qui a mis les glaçons ?', 'Que veut dire « fondent » ?', 'Où se trouve le verre ?'], 'Je me demande : <b>qu’est-ce qui arrive à cause de cela ?</b> Les glaçons fondent.'],
   ],
-  '05': [
+  '4': [
     ['Quand je lis comme un maçon, je…', 'assemble les informations importantes pour comprendre l’histoire', ['cherche de qui on parle', 'remets des passages dans l’ordre', 'cherche le sens d’un mot inconnu'], 'Le maçon <b>assemble les informations</b> comme des briques.'],
     ['Quelles informations je repère ?', 'les personnages, le lieu et le moment, ce qu’ils font et ressentent', ['seulement les mots difficiles', 'seulement le titre', 'la longueur des phrases'], '<b>Qui ? Où ? Quand ? Que se passe-t-il ?</b>'],
     ['Pour trouver les personnages, je me demande…', 'Qui sont-ils ?', ['Où et quand ?', 'Que se passe-t-il ?', 'Pourquoi ?'], 'Les personnages : <b>qui sont-ils ?</b>'],
@@ -217,7 +217,7 @@ export const QCM = {
     ['Lire un texte « jusqu’au bout », c’est…', 'le lire en entier, jusqu’à la dernière phrase', ['lire seulement le début et la fin du texte', 'le lire le plus vite possible', 'relire le titre plusieurs fois'], 'Je lis <b>jusqu’au bout</b> : une information de la fin peut tout changer.'],
     ['Le texte dit : « Max a un gros pansement au genou. » Quelle conclusion va trop loin ?', 'Max est tombé de vélo.', ['Max a un pansement.', 'Le genou de Max est soigné.', 'Max s’est sans doute blessé au genou.'], 'Rien ne parle de vélo : une conclusion s’appuie sur <b>les informations du texte</b>.'],
   ],
-  '06': [
+  '5': [
     ['Quand je fais comme un cinéaste, je…', 'fais le film de l’histoire dans ma tête', ['cherche le sens d’un mot inconnu', 'compte les phrases du texte', 'recopie le texte'], 'Le cinéaste <b>fait le film de l’histoire dans sa tête</b>.'],
     ['Dans mon film, je vois…', 'les personnages, les lieux, les actions et les émotions', ['seulement le titre du texte', 'le nombre de mots du texte', 'seulement la première phrase'], 'Je vois <b>les personnages, les lieux, les actions et les émotions</b>.'],
     ['Pour faire le film, je repère d’abord…', 'les personnages, les lieux, les actions, les objets et les décors', ['les mots les plus longs', 'les signes de ponctuation', 'les verbes à l’infinitif'], 'Étape 2 : <b>je repère ce que je vois dans ma tête</b>.'],
@@ -259,7 +259,7 @@ export const QCM = {
     ['Un cinéaste, c’est…', 'une personne qui fait des films', ['une personne qui écrit des livres', 'une personne qui joue de la musique', 'une personne qui dessine des cartes'], 'Comme un <b>cinéaste</b>, je fais le film de l’histoire dans ma tête.'],
     ['« Le chien court vers un ballon posé sous le pommier, pendant que Tom regarde un oiseau posé sur la clôture. » Où est l’oiseau ?', 'sur la clôture', ['sous le pommier', 'sur le ballon', 'dans le pommier'], '« un oiseau posé sur la clôture » : c’est le ballon qui est sous le pommier.'],
   ],
-  '07': [
+  '6': [
     ['Pour comprendre une image, je…', 'j’observe, je cherche des indices et je me pose des questions', ['regarde seulement les couleurs', 'invente tout de suite une histoire', 'lis seulement le titre'], 'J’<b>observe</b>, je <b>cherche des indices</b>, je <b>me pose des questions</b>.'],
     ['Quand j’observe l’image, je…', 'décris ce que je vois, sans imaginer l’histoire', ['raconte ce qui va se passer', 'dis ce que pensent les personnages', 'donne tout de suite mon avis'], 'Étape 2 : <b>je décris ce que je vois</b>, sans inventer.'],
     ['Que dois-je repérer en observant ?', 'les personnages, le lieu, les objets, les couleurs et les détails importants', ['seulement le personnage le plus grand', 'le nom de l’illustrateur', 'le nombre de pages du livre'], 'Je repère <b>les personnages, le lieu, les objets, les couleurs, les détails</b>.'],
@@ -301,7 +301,7 @@ export const QCM = {
     ['Où trouve-t-on des indices dans une image ?', 'dans les gestes, les regards, les objets et les visages', ['seulement dans le titre écrit sous l’image', 'dans le nombre de pages du livre', 'dans ce que je préfère'], 'Une hypothèse s’appuie sur <b>un geste, un regard, un objet, une expression du visage</b>.'],
     ['Sur l’image, à gauche, un garçon tend les bras avec un ballon ; à droite, une fille ouvre les mains vers lui. Que se passe-t-il sans doute ?', 'Le garçon va lancer le ballon à la fille.', ['La fille va lancer le ballon au garçon.', 'Les enfants se disputent le ballon.', 'Le garçon garde le ballon pour lui.'], 'Le garçon tient le ballon ; la fille <b>ouvre les mains vers lui</b> : elle attend la passe.'],
   ],
-  '08': [
+  '7': [
     ['Que signifient les lettres DRAS ?', 'Déplacer, Remplacer, Ajouter, Supprimer', ['Dessiner, Relire, Apprendre, Souligner', 'Décrire, Raconter, Analyser, Signer', 'Dire, Répéter, Arrêter, Sauter'], '<b>D</b>éplacer, <b>R</b>emplacer, <b>A</b>jouter, <b>S</b>upprimer.'],
     ['Déplacer, c’est…', 'changer la place d’un mot ou d’un groupe de mots', ['enlever un mot inutile', 'ajouter une information', 'choisir un mot plus précis'], 'Je déplace et <b>j’ajuste la ponctuation</b> ; le sens est gardé.'],
     ['Remplacer, c’est…', 'choisir un mot ou une expression plus précis', ['changer la place d’un mot', 'enlever ce qui est répété', 'ajouter un détail'], 'Je choisis <b>le mot qui correspond à mon idée</b>.'],

@@ -60,7 +60,7 @@ READY = []
 
 
 def select(page, ids, scope=''):
-    for nid in [f'{i:02d}' for i in range(1, 9)]:
+    for nid in [str(i) for i in range(8)]:
         if page.locator(f'{scope}.ncard[data-id="{nid}"]').count() == 0:
             continue
         on = page.locator(f'{scope}.ncard[data-id="{nid}"][aria-pressed="true"]').count() > 0
@@ -342,6 +342,29 @@ def bex_check(page, where):
     ok('portrait' in page.evaluate("() => document.getElementById('xpagesize').textContent") and page.locator('.bsheet').count() == 0, where, 'BEX : retour en A4 portrait')
 
 
+def numbering_check(page, size):
+    """Chapitres numérotés comme le manuel : 0 à 7. Les anciennes adresses (n=01 à 08) ouvrent le bon chapitre."""
+    where = f'[{size}] numérotation des chapitres'
+    nav(page, '#accueil')
+    page.wait_for_selector('.ncard .nnum')
+    nums = page.evaluate("() => [...document.querySelectorAll('.ncard .nnum')].map((e) => e.textContent.trim())")
+    ok(nums[:8] == [str(i) for i in range(8)], where, f'accueil : {nums[:8]}')
+    for adresse in ('#apprendre?n=3', '#apprendre?n=04'):
+        nav(page, adresse)
+        page.wait_for_selector('#go')
+        page.click('#go')
+        page.wait_for_timeout(300)
+        h1 = page.evaluate("() => document.querySelector('h1')?.textContent.trim() || ''")
+        ok(h1.startswith('3 · ') and 'architecte' in h1, where, f'{adresse} : titre « {h1} »')
+    nav(page, '#classe?n=04&m=qcm&c=5&t=0')
+    page.wait_for_selector('#launch')
+    page.click('#launch')
+    page.wait_for_selector('.flash')
+    ok(page.locator('.fnotion b').inner_text().strip() == '3', where, 'ancien lien de séance (n=04) : chapitre 3 au TNI')
+    page.keyboard.press('Escape')
+    page.wait_for_timeout(150)
+
+
 def qcm_tni_all(page, size):
     """Au TNI (1920 x 1080), TOUTES les questions du QCM, une par une, en mode « En classe » :
     question puis réponse avec l'explication, sans défilement, texte d'au moins 16 px.
@@ -364,6 +387,7 @@ def qcm_tni_all(page, size):
         ok(page.locator('.stepper output').first.inner_text().strip() == '60', where, 'le réglage « 60 écrans » de l’adresse n’est pas repris')
         page.click('#launch')
         page.wait_for_selector('.flash')
+        ok(page.locator('.fnotion b').inner_text().strip() == nid, where, 'numéro du chapitre dans le bandeau (comme dans le manuel)')
         seen = set()
         for k in range(total[nid]):
             for state in ('question', 'réponse'):
@@ -417,6 +441,7 @@ def main():
             flow_class(page, size, length='long')
             flow_class(page, size, length='moyen')
             flow_class(page, size, mode='qcm')
+            numbering_check(page, size)
             prof_check(page, size)
             if size == 'tni':
                 qcm_tni_all(page, size)  # en dernier : il enregistre « 60 écrans » dans les réglages

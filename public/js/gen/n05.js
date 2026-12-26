@@ -7,7 +7,7 @@ import { createRng, countWords, esc } from '../lib.js';
 import { textHtml, credit, mix, quote } from './common.js';
 import { corpusFor } from './corpus.js';
 
-const base = (t, level, kind) => ({ notion: '05', level, tkey: t.id, src: credit(t), viz: [], kind, words: countWords(t.phrases), texte: textHtml(t) });
+const base = (t, level, kind) => ({ notion: '4', level, tkey: t.id, src: credit(t), viz: [], kind, words: countWords(t.phrases), texte: textHtml(t) });
 const STEPS = (t, ok) => [
   'Je lis le texte <b>jusqu’au bout</b> : la fin peut changer ce que je croyais.',
   'Je repère les informations utiles : les personnages (qui ?), le lieu et le moment (où ? quand ?), ce qu’ils font et ressentent.',
@@ -17,7 +17,7 @@ const STEPS = (t, ok) => [
 
 function vrai(t, rng) {
   return {
-    ...base(t, 1, 'choice'), key: `05|vrai|${t.id}`,
+    ...base(t, 1, 'choice'), key: `4|vrai|${t.id}`,
     instr: 'Lis le texte jusqu’au bout. Assemble les informations.',
     q: esc(t.vrai.q), qPlain: `${t.titre} : ${t.vrai.q}`,
     ...mix(rng, t.vrai.ok, t.vrai.bad), stack: true, choiceMsgs: null,
@@ -27,7 +27,7 @@ function vrai(t, rng) {
 }
 function evol(t, rng) {
   return {
-    ...base(t, 2, 'choice'), key: `05|evol|${t.id}`,
+    ...base(t, 2, 'choice'), key: `4|evol|${t.id}`,
     instr: 'Lis le texte jusqu’au bout. Compare le début et la fin.',
     q: 'En quoi la situation a-t-elle évolué ?', qPlain: `${t.titre} : en quoi la situation a-t-elle évolué ?`,
     ...mix(rng, t.evol.ok, t.evol.bad), stack: true, choiceMsgs: null,
@@ -37,7 +37,7 @@ function evol(t, rng) {
 }
 function resume(t, rng) {
   return {
-    ...base(t, 2, 'choice'), key: `05|resume|${t.id}`,
+    ...base(t, 2, 'choice'), key: `4|resume|${t.id}`,
     instr: 'Lis le texte jusqu’au bout. Rassemble les informations importantes.',
     q: 'Quelle proposition résume le mieux la situation ?', qPlain: `${t.titre} : le meilleur résumé`,
     ...mix(rng, t.resume.ok, t.resume.bad), stack: true, choiceMsgs: null,
@@ -48,7 +48,7 @@ function resume(t, rng) {
 function preuve(t) {
   const best = t.preuve[0];
   return {
-    ...base(t, 3, 'pick'), key: `05|preuve|${t.id}`, long: true, sentences: true, textInPick: true,
+    ...base(t, 3, 'pick'), key: `4|preuve|${t.id}`, long: true, sentences: true, textInPick: true,
     instr: 'Clique sur la phrase qui te fait comprendre la vraie situation.',
     q: '', qPlain: `${t.titre} : la phrase qui révèle la vraie situation`,
     pick: { mode: 'preuve', toks: t.phrases.map((p, s) => ({ w: p, word: true, sp: s > 0, s })), correct: [best], optional: t.preuve.slice(1), accept: t.preuve, bold: [], ecran: [], what: {}, word: 'la vraie situation' },
@@ -61,7 +61,7 @@ function preuve(t) {
 export function all() {
   const rng = createRng(50), out = [];
   for (const t of MACON) out.push(vrai(t, rng), evol(t, rng), resume(t, rng), preuve(t));
-  return [...out, ...corpusFor('05')];
+  return [...out, ...corpusFor('4')];
 }
 
 /** Exemple guidé : la slide (Emma a oublié son manteau). */

@@ -93,7 +93,7 @@ ok(MACON.find((t) => t.ex === '45').phrases.at(-1).startsWith('Madame Bidouille'
 // Correction de la classe : exercice 22
 ok(REPRISES.find((r) => r.ex === '22').phrases[3].includes('l’aîné félicita son cadet'), 'reprises c22', 'correction « l’aîné » absente');
 // Notion 3 niveau 3 : tout le groupe est exigé
-for (const ex of GENS['03'].all().filter((e) => e.kind === 'pick')) {
+for (const ex of GENS['2'].all().filter((e) => e.kind === 'pick')) {
   const words = (t) => ex.pick.correct.map((k) => ex.pick.toks[k].w).join(' ');
   ok(ex.pick.correct.length >= ex.pick.groups, ex.key, 'il faut au moins un mot par groupe');
   if (ex.key.includes('c20|le grand-père')) ok(/Le vieil homme/.test(words()), ex.key, `« Le vieil homme » doit être exigé en entier (${words()})`);
@@ -152,13 +152,13 @@ for (const [id, G] of Object.entries(GENS)) {
     ok(ex.instr && ex.solution?.length === 4 && ex.solution.every((s) => strip(s).length > 5), w, 'consigne ou méthode en 4 étapes manquante');
     ok(ex.answerHtml && strip(ex.answerHtml).length, w, 'réponse vide');
     ok(ex.src && ex.qPlain, w, 'source ou énoncé texte manquant');
-    ok(ex.texte || ex.kind === 'pick' || (id === '02' && ex.level === 3), w, 'texte support manquant');
+    ok(ex.texte || ex.kind === 'pick' || (id === '1' && ex.level === 3), w, 'texte support manquant');
     if (ex.kind === 'choice') {
       ok(ex.choices.length >= 4 && new Set(ex.choices.map(strip)).size === ex.choices.length, w, `choix en double ou trop peu de choix (${ex.choices.length})`);
       ok(ex.correct.length === 1 && ex.choices[ex.correct[0]] !== undefined, w, 'il faut une seule bonne réponse');
       ok(check(ex, ex.correct[0]).ok, w, 'bonne réponse refusée');
       ok(ex.choices.every((_, i) => i === ex.correct[0] || !check(ex, i).ok), w, 'une mauvaise réponse est acceptée');
-      if (id !== '01') ok(ex.choices.length === 4, w, 'il faut 4 propositions');
+      if (id !== '0') ok(ex.choices.length === 4, w, 'il faut 4 propositions');
     } else if (ex.kind === 'pick') {
       const P = ex.pick;
       ok(P.correct.length && P.correct.every((k) => P.toks[k]), w, 'mots à trouver invalides');
@@ -172,13 +172,13 @@ for (const [id, G] of Object.entries(GENS)) {
     } else fail(w, `type inconnu ${ex.kind}`);
   }
   // justification dans le texte
-  if (id === '01') for (const ex of all.filter((e) => e.key.startsWith('01|etape'))) {
+  if (id === '0') for (const ex of all.filter((e) => e.key.startsWith('0|etape'))) {
     const r = RECITS.find((x) => x.id === ex.tkey), L = ex.key.split('|')[3];
     ok(!r.doute.includes(L), ex.key, 'passage douteux utilisé pour « quelle étape »');
     ok(SURE(r).includes(L), ex.key, 'étape non sûre');
   }
-  if (id === '02') for (const m of MOTS) { const at = wordAt(m); ok(at && m.indices.length, `mot ${m.id}`, 'aucune phrase-preuve'); }
-  if (id === '03') for (const ex of all.filter((e) => e.kind === 'choice' && !e.corpus)) {
+  if (id === '1') for (const m of MOTS) { const at = wordAt(m); ok(at && m.indices.length, `mot ${m.id}`, 'aucune phrase-preuve'); }
+  if (id === '2') for (const ex of all.filter((e) => e.kind === 'choice' && !e.corpus)) {
     const [, , rid, s, t] = ex.key.split('|');
     ok(ex.q.includes(`phrase ${Number(s) + 1}`), ex.key, 'la question doit citer la phrase');
     ok(REPRISES.find((r) => r.id === rid).phrases[s].includes(t), ex.key, 'mot cité absent de la phrase');
@@ -207,8 +207,9 @@ for (const [id, list] of Object.entries(QCM)) {
 }
 {
   // Les 10 premières questions de chaque chapitre = la version en ligne du 10/12, inchangées et dans le même ordre.
-  const first = Object.fromEntries(Object.entries(QCM).map(([k, v]) => [k, v.slice(0, 10)]));
-  ok(createHash('sha256').update(JSON.stringify(first)).digest('hex') === '3cce83f16ca8e16f7fa87228036b650b3bb038bc53c722643f82e1fc108c714a', 'QCM', 'questions existantes modifiées, déplacées ou supprimées');
+  // (empreinte des questions seules, chapitre après chapitre : les codes des chapitres sont passés de 01-08 à 0-7 en décembre 2026)
+  const first = Object.values(QCM).map((v) => v.slice(0, 10));
+  ok(Object.keys(QCM).join(',') === '0,1,2,3,4,5,6,7' && createHash('sha256').update(JSON.stringify(first)).digest('hex') === '8e8c619356ac7848cc2b526050f9b1d1e64f073a872634660a4202bff15b3a04', 'QCM', 'questions existantes modifiées, déplacées ou supprimées');
   // Deux textes « identiques » si seuls changent la casse, les espaces, la ponctuation ou l'apostrophe.
   const same = (t) => strip(t).normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   const words = (t) => strip(t).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -244,6 +245,25 @@ for (const [id, list] of Object.entries(QCM)) {
     const st = jac(a.bt, b.bt), sq = jac(a.bq, b.bq);
     ok(st < 0.65 && !(sq >= 0.8 && Math.min(a.bq.size, b.bq.size) >= 4), a.w, `question trop proche de ${b.w} (${st.toFixed(2)} / ${sq.toFixed(2)})`);
   }
+}
+{
+  // Chapitres numérotés comme le manuel : codes = numéros affichés = 0 à 7 ; anciens codes (01 à 08) reconnus.
+  const { ANCIENS, codeDe } = await import('../public/js/content/notions.js');
+  ok(NOTIONS.map((n) => `${n.id}:${n.n}`).join(',') === '0:0,1:1,2:2,3:3,4:4,5:5,6:6,7:7', 'chapitres', 'codes et numéros affichés : 0 à 7, comme le manuel');
+  ok(Object.entries(ANCIENS).map(([a, b]) => a + '>' + b).join(',') === '01>0,02>1,03>2,04>3,05>4,06>5,07>6,08>7' && codeDe('04') === '3' && codeDe('3') === '3', 'chapitres', 'anciens codes 01 à 08 → 0 à 7');
+  ok(Object.keys(GENS).join(',') === '0,1,2,3,4,5,6,7', 'chapitres', 'générateurs rangés sous les nouveaux codes');
+  ok([...EXTRAITS, ...CQ].every((x) => !('notion' in x) || /^[0-7]$/.test(x.notion)), 'chapitres', 'corpus : codes de chapitre 0 à 7');
+  // Progression enregistrée avant le changement : convertie une seule fois, sans rien perdre.
+  const mem = { 'cm2-comprehension-v1': JSON.stringify({ notions: { '01': { level: 3, hist: [1, 1], learned: true }, '04': { level: 2, hist: [0], learned: false, concept: [1] } },
+    prefs: { learnSel: ['01', '04'], reviseSel: ['08'], trainSel: ['02'], classCfg: { ids: ['06', '07'], count: 12 }, trainCount: 15 } }) };
+  const avant = globalThis.localStorage;
+  globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; }, removeItem: (k) => { delete mem[k]; } };
+  const S = await import('../public/js/store.js?migration');
+  ok(S.level('0') === 3 && S.stats('0').learned && S.stats('3').hist.join() === '0' && S.level('3') === 2, 'progression', 'ancienne progression retrouvée sous les nouveaux codes');
+  ok(S.getPref('learnSel').join() === '0,3' && S.getPref('reviseSel').join() === '7' && S.getPref('trainSel').join() === '1' && S.getPref('classCfg').ids.join() === '5,6' && S.getPref('classCfg').count === 12 && S.getPref('trainCount') === 15, 'progression', 'anciens choix convertis, autres réglages intacts');
+  const apres = JSON.parse(mem['cm2-comprehension-v1']);
+  ok(apres.v === 2 && !Object.keys(apres.notions).some((k) => k.length === 2), 'progression', 'conversion enregistrée une fois pour toutes');
+  globalThis.localStorage = avant;
 }
 ok(buildConceptSet({ ids: Object.keys(QCM), count: 20, rng: createRng(3) }).length === 20, 'QCM', 'série de 20');
 

@@ -1,5 +1,5 @@
 // Mode « En classe » : réglages enseignant + affichage TNI (exercices flash pour ardoises).
-import { NOTIONS, byId } from './content/notions.js';
+import { NOTIONS, byId, codeDe } from './content/notions.js';
 import { buildGroups } from './session.js';
 import { pickHtml } from './exercise.js';
 import { esc } from './lib.js';
@@ -13,7 +13,7 @@ const TIMES = [0, 30, 45, 60, 90, 120, 180];
 
 function loadCfg(params) {
   const cfg = { ids: [], mode: 'calcul', levels: [1, 2, 3], side: true, count: 10, time: 60, len: 'toutes', auto: false, sound: true, spread: 'mix', fullscreen: true, ...store.getPref('classCfg', {}) };
-  if (params.get('n')) cfg.ids = params.get('n').split(',').filter((id) => byId[id]);
+  if (params.get('n')) cfg.ids = params.get('n').split(',').map(codeDe).filter((id) => byId[id]); // codeDe : anciens liens de séance (n=01…)
   if (!Array.isArray(cfg.levels)) cfg.levels = [2];
   delete cfg.level;
   if (params.get('m')) cfg.mode = params.get('m') === 'qcm' ? 'qcm' : 'calcul';
@@ -319,7 +319,7 @@ function play(cfg, ctx) {
     stopTimer(); S.state = 'end';
     app().innerHTML = `<div class="flash fend"><div class="ftop"><span class="logo" aria-hidden="true"></span><span class="fnotion">Séance · correction</span></div>
       <h1>Séance terminée ✓</h1>
-      <p class="lead" style="text-align:center;margin:0 auto 18px">${items.length} ${qcm ? 'questions' : 'écran' + (items.length > 1 ? 's' : '')} · notions : ${cfg.ids.map((id) => byId[id].n).join(', ')}</p>
+      <p class="lead" style="text-align:center;margin:0 auto 18px">${items.length} ${qcm ? 'questions' : 'écran' + (items.length > 1 ? 's' : '')} · chapitre${cfg.ids.length > 1 ? 's' : ''} : ${cfg.ids.map((id) => byId[id].n).join(', ')}</p>
       <div class="recap">${items.flatMap((g, k) => g.cards.map((ex) => `<div><small>${k + 1}. ${byId[ex.notion].short}${g.cards.length > 1 ? ` · niv. ${ex.level}` : ''}</small><span class="rq">${ex.concept ? ex.q : esc(ex.qPlain ?? stripHtml(ex.q))}</span><span class="ra">${ex.concept ? answerOf(ex) : ex.kind === 'table' ? `→ ${esc(ex.answerLine)}` : `→ ${answerOf(ex)}`}</span></div>`)).join('')}</div>
       <footer class="fctrl"><button class="btn go" data-act="again">↺ Rejouer une séance</button><button class="btn ghost" data-act="print">🖨 Imprimer la correction</button>
         <button class="btn ghost" data-act="setup">Réglages</button><button class="btn ghost" data-act="home">Quitter</button></footer></div>`;

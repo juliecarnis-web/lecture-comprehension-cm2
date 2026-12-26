@@ -10,7 +10,7 @@ import * as n07 from './n07.js';
 import * as n08 from './n08.js';
 import { pick, shuffle, bandOf } from '../lib.js';
 
-export const GENS = { '01': n01, '02': n02, '03': n03, '04': n04, '05': n05, '06': n06, '07': n07, '08': n08 };
+export const GENS = { '0': n01, '1': n02, '2': n03, '3': n04, '4': n05, '5': n06, '6': n07, '7': n08 };
 const POOLS = {};
 /** Tous les exercices possibles d'une notion (calculés une fois). Chacun a level, words, tkey. */
 export const poolOf = (id) => (POOLS[id] ??= GENS[id].all().map((e) => ({ ...e, band: e.anyLen ? null : bandOf(e.words) })));
